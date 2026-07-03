@@ -73,9 +73,32 @@ public protocol ViewWalker {
   mutating func visitForegroundStyleView<V: View>(_ view: _ForegroundStyleView<V>)
   mutating func visitButtonStyleView<V: View, S: ButtonStyle>(_ view: _ButtonStyleView<V, S>)
   mutating func visitMultilineTextAlignmentView<V: View>(_ view: _MultilineTextAlignmentView<V>)
-}/// A visitor that supports reconciliation by tracking current fibers.
+  mutating func visitSheetView<Content: View, SheetContent: View>(_ view: _SheetView<Content, SheetContent>)
+  mutating func visitItemSheetView<Content: View, Item: Identifiable, SheetContent: View>(
+    _ view: _ItemSheetView<Content, Item, SheetContent>
+  )
+}
+
+/// A visitor that supports reconciliation by tracking current fibers.
 public extension ViewWalker {
   mutating func visitNativeView<V: NativeView>(_ view: V) {}
+  mutating func visitSheetView<Content: View, SheetContent: View>(
+    _ view: _SheetView<Content, SheetContent>
+  ) {
+    view.content.walk(&self)
+    if view.isPresented.wrappedValue {
+      view.sheetContent().walk(&self)
+    }
+  }
+
+  mutating func visitItemSheetView<Content: View, Item: Identifiable, SheetContent: View>(
+    _ view: _ItemSheetView<Content, Item, SheetContent>
+  ) {
+    view.content.walk(&self)
+    if let item = view.item.wrappedValue {
+      view.sheetContent(item).walk(&self)
+    }
+  }
 }
 
 public protocol ReconciliationWalker: ViewWalker {

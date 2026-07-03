@@ -18,4 +18,59 @@ final class HTMLRendererTests: XCTestCase {
     XCTAssertTrue(renderer.render(Counter()).contains("Count: 0"))
     XCTAssertTrue(renderer.perform(action: 0)?.contains("Count: 1") == true)
   }
+
+  func testRendersAndDismissesSheet() {
+    struct SheetHost: View {
+      @State var isPresented = false
+
+      var body: some View {
+        Button("Show sheet") {
+          isPresented = true
+        }
+        .sheet(isPresented: $isPresented) {
+          Text("Sheet content")
+        }
+      }
+    }
+
+    let renderer = HTMLRenderer()
+    XCTAssertFalse(renderer.render(SheetHost()).contains("Sheet content"))
+
+    let presented = renderer.perform(action: 0)
+    XCTAssertTrue(presented?.contains("tokmak-sheet") == true)
+    XCTAssertTrue(presented?.contains("Sheet content") == true)
+
+    let dismissed = renderer.perform(action: 1)
+    XCTAssertTrue(dismissed?.contains("Show sheet") == true)
+    XCTAssertFalse(dismissed?.contains("Sheet content") == true)
+  }
+
+  func testRendersAndDismissesItemSheet() {
+    struct SheetItem: Identifiable {
+      let id: Int
+      let title: String
+    }
+
+    struct SheetHost: View {
+      @State var item: SheetItem?
+
+      var body: some View {
+        Button("Show item") {
+          item = SheetItem(id: 1, title: "Item sheet")
+        }
+        .sheet(item: $item) { item in
+          Text(item.title)
+        }
+      }
+    }
+
+    let renderer = HTMLRenderer()
+    XCTAssertFalse(renderer.render(SheetHost()).contains("Item sheet"))
+
+    let presented = renderer.perform(action: 0)
+    XCTAssertTrue(presented?.contains("Item sheet") == true)
+
+    let dismissed = renderer.perform(action: 1)
+    XCTAssertFalse(dismissed?.contains("Item sheet") == true)
+  }
 }

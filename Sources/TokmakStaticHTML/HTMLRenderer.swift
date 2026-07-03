@@ -180,6 +180,24 @@ private struct HTMLWalker: ReconciliationWalker {
     view.body.walk(&self)
   }
 
+  mutating func visitSheetView<Content: View, SheetContent: View>(
+    _ view: _SheetView<Content, SheetContent>
+  ) {
+    view.content.walk(&self)
+    if view.isPresented.wrappedValue {
+      renderSheet(dismiss: view.dismiss, content: view.sheetContent())
+    }
+  }
+
+  mutating func visitItemSheetView<Content: View, Item: Identifiable, SheetContent: View>(
+    _ view: _ItemSheetView<Content, Item, SheetContent>
+  ) {
+    view.content.walk(&self)
+    if let item = view.item.wrappedValue {
+      renderSheet(dismiss: view.dismiss, content: view.sheetContent(item))
+    }
+  }
+
   private mutating func visitBody<V: View>(_ view: V) {
     let originalFiber = currentFiber
     let originalIndex = childIndex
@@ -207,6 +225,19 @@ private struct HTMLWalker: ReconciliationWalker {
     output += "<\(tag) class=\"\(className)\">"
     content.walk(&self)
     output += "</\(tag)>"
+  }
+
+  private mutating func renderSheet<V: View>(
+    dismiss: @escaping () -> Void,
+    content: V
+  ) {
+    let action = renderer.register(action: dismiss)
+    output += "<div class=\"tokmak-sheet-overlay\">"
+    output += "<div class=\"tokmak-sheet\" role=\"dialog\" aria-modal=\"true\">"
+    output += "<button class=\"tokmak-sheet-dismiss\" aria-label=\"Dismiss\" data-tokmak-action=\"\(action)\">Dismiss</button>"
+    output += "<div class=\"tokmak-sheet-content\">"
+    content.walk(&self)
+    output += "</div></div></div>"
   }
 }
 
