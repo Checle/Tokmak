@@ -36,6 +36,11 @@ public struct _ConditionalContent<TrueContent, FalseContent>: _PrimitiveView, Vi
   let storage: Storage
 
   public func walk<V: ViewWalker>(_ visitor: inout V) {
+    visitor.visitConditionalContent(self)
+  }
+
+  @_spi(Tokmak)
+  public func walkSelectedContent<V: ViewWalker>(_ visitor: inout V) {
     switch storage {
     case let .trueContent(view):
       view.walk(&visitor)

@@ -60,6 +60,9 @@ public protocol ViewWalker {
   mutating func visitNavigationLink<L: View, D: View>(_ view: NavigationLink<L, D>)
   mutating func visitForEach<Data, ID, Content>(_ view: ForEach<Data, ID, Content>)
   mutating func visitGroup<V: View>(_ view: Group<V>)
+  mutating func visitConditionalContent<TrueContent: View, FalseContent: View>(
+    _ view: _ConditionalContent<TrueContent, FalseContent>
+  )
   mutating func visitScrollView<V: View>(_ view: ScrollView<V>)
   mutating func visitScrollViewReader<V: View>(_ view: ScrollViewReader<V>)
   mutating func visitInlineFlow<V: View>(_ view: _InlineFlow<V>)
@@ -77,11 +80,21 @@ public protocol ViewWalker {
   mutating func visitItemSheetView<Content: View, Item: Identifiable, SheetContent: View>(
     _ view: _ItemSheetView<Content, Item, SheetContent>
   )
+  mutating func visitFullScreenCoverView<Content: View, CoverContent: View>(
+    _ view: _FullScreenCoverView<Content, CoverContent>
+  )
 }
 
 /// A visitor that supports reconciliation by tracking current fibers.
 public extension ViewWalker {
   mutating func visitNativeView<V: NativeView>(_ view: V) {}
+
+  mutating func visitConditionalContent<TrueContent: View, FalseContent: View>(
+    _ view: _ConditionalContent<TrueContent, FalseContent>
+  ) {
+    view.walkSelectedContent(&self)
+  }
+
   mutating func visitSheetView<Content: View, SheetContent: View>(
     _ view: _SheetView<Content, SheetContent>
   ) {
@@ -97,6 +110,16 @@ public extension ViewWalker {
     view.content.walk(&self)
     if let item = view.item.wrappedValue {
       view.sheetContent(item).walk(&self)
+    }
+  }
+
+  mutating func visitFullScreenCoverView<Content: View, CoverContent: View>(
+    _ view: _FullScreenCoverView<Content, CoverContent>
+  ) {
+    if view.isPresented.wrappedValue {
+      view.coverContent().walk(&self)
+    } else {
+      view.content.walk(&self)
     }
   }
 }
