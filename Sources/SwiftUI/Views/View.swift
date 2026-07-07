@@ -76,6 +76,7 @@ public protocol ViewWalker {
   mutating func visitForegroundStyleView<V: View>(_ view: _ForegroundStyleView<V>)
   mutating func visitButtonStyleView<V: View, S: ButtonStyle>(_ view: _ButtonStyleView<V, S>)
   mutating func visitMultilineTextAlignmentView<V: View>(_ view: _MultilineTextAlignmentView<V>)
+  mutating func visitPreviewInterfaceOrientationView<V: View>(_ view: _PreviewInterfaceOrientationView<V>)
   mutating func visitSheetView<Content: View, SheetContent: View>(_ view: _SheetView<Content, SheetContent>)
   mutating func visitItemSheetView<Content: View, Item: Identifiable, SheetContent: View>(
     _ view: _ItemSheetView<Content, Item, SheetContent>
@@ -88,6 +89,12 @@ public protocol ViewWalker {
 /// A visitor that supports reconciliation by tracking current fibers.
 public extension ViewWalker {
   mutating func visitNativeView<V: NativeView>(_ view: V) {}
+
+  mutating func visitPreviewInterfaceOrientationView<V: View>(
+    _ view: _PreviewInterfaceOrientationView<V>
+  ) {
+    view.content.walk(&self)
+  }
 
   mutating func visitConditionalContent<TrueContent: View, FalseContent: View>(
     _ view: _ConditionalContent<TrueContent, FalseContent>

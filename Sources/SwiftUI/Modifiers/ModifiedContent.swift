@@ -68,6 +68,9 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
     } else if let alignment = modifier as? _MultilineTextAlignmentLayout {
       let wrapper = _MultilineTextAlignmentView(content: content, alignment: alignment.alignment)
       visitor.visitMultilineTextAlignmentView(wrapper)
+    } else if let orientation = modifier as? _PreviewInterfaceOrientationLayout {
+      let wrapper = _PreviewInterfaceOrientationView(content: content, value: orientation.value)
+      visitor.visitPreviewInterfaceOrientationView(wrapper)
     } else if let clip = modifier as? _ClipShapeLayout<Circle> {
       visitor.visitClipShapeView(_ClipShapeView(content: content, shape: clip.shape))
     } else if let clip = modifier as? _ClipShapeLayout<RoundedRectangle> {
