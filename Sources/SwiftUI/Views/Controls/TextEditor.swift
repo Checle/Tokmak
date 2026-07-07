@@ -27,6 +27,4 @@ public struct TextEditor: _PrimitiveView {
   public func _visit<V: ViewWalker>(_ visitor: inout V) {
     visitor.visitTextEditor(self)
   }
-
-
 }

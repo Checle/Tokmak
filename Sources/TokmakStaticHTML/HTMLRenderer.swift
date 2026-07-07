@@ -3,6 +3,7 @@ import SwiftUI
 public final class HTMLRenderer {
   private var rootFiber = FiberNode()
   private var actions: [() -> Void] = []
+  private var textActions: [(String) -> Void] = []
   private var renderRoot: (() -> String)?
 
   public init() {}
@@ -18,8 +19,15 @@ public final class HTMLRenderer {
     return renderRoot?()
   }
 
+  public func performText(action id: Int, value: String) -> String? {
+    guard textActions.indices.contains(id) else { return nil }
+    textActions[id](value)
+    return renderRoot?()
+  }
+
   private func renderPass<V: View>(_ view: V) -> String {
     actions.removeAll(keepingCapacity: true)
+    textActions.removeAll(keepingCapacity: true)
     var walker = HTMLWalker(
       renderer: self,
       currentFiber: rootFiber
@@ -31,6 +39,11 @@ public final class HTMLRenderer {
   fileprivate func register(action: @escaping () -> Void) -> Int {
     actions.append(action)
     return actions.count - 1
+  }
+
+  fileprivate func registerText(action: @escaping (String) -> Void) -> Int {
+    textActions.append(action)
+    return textActions.count - 1
   }
 
   fileprivate func requestRedraw() {
@@ -98,7 +111,10 @@ private struct HTMLWalker: ReconciliationWalker {
   }
 
   mutating func visitTextField(_ view: TextField) {
-    output += "<input type=\"text\" placeholder=\"\(escapeAttribute(view.title))\" value=\"\(escapeAttribute(view.text.wrappedValue))\">"
+    let action = renderer.registerText { newValue in
+      view.text.wrappedValue = newValue
+    }
+    output += "<input type=\"text\" placeholder=\"\(escapeAttribute(view.title))\" value=\"\(escapeAttribute(view.text.wrappedValue))\" data-tokmak-text-action=\"\(action)\">"
     childIndex += 1
   }
 

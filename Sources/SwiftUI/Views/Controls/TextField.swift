@@ -16,10 +16,12 @@
 public struct TextField: _PrimitiveView {
   public let title: String
   public let text: Binding<String>
+  public let submit: (() -> Void)?
 
-  public init(_ title: String, text: Binding<String>) {
+  public init(_ title: String, text: Binding<String>, submit: (() -> Void)? = nil) {
     self.title = title
     self.text = text
+    self.submit = submit
   }
 
   public var body: Never {
@@ -31,4 +33,10 @@ public struct TextField: _PrimitiveView {
   }
 
 
+}
+
+public extension TextField {
+  func onSubmit(_ action: @escaping () -> Void) -> TextField {
+    TextField(title, text: text, submit: action)
+  }
 }

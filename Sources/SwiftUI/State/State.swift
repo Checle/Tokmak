@@ -16,6 +16,10 @@
 // A typed heap-allocated box.  Using Unmanaged<StateBox<Value>> instead of
 // Any avoids both dynamic casting and the existential Any — both of which are
 // forbidden under Embedded Swift.
+#if canImport(Observation)
+import Observation
+#endif
+
 private final class StateBox<Value> {
   var value: Value
   init(_ value: Value) { self.value = value }
@@ -81,7 +85,19 @@ public func withStateContext<Result>(
     activeStateContext = nil
   }
   defer { activeStateContext = previous }
+  #if canImport(Observation)
+  if #available(macOS 14.0, iOS 17.0, *) {
+    return withObservationTracking {
+      body()
+    } onChange: {
+      redraw()
+    }
+  } else {
+    return body()
+  }
+  #else
   return body()
+  #endif
 }
 
 @propertyWrapper

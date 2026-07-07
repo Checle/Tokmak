@@ -15,6 +15,29 @@ public func tokmakEvent(_ action: Int32) {
   }
 }
 
+private var inputBuffer: UnsafeMutablePointer<UInt8>?
+
+@_cdecl("tokmak_allocate_buffer")
+public func tokmakAllocateBuffer(_ length: Int32) -> UnsafeMutablePointer<UInt8> {
+  if let inputBuffer {
+    inputBuffer.deallocate()
+  }
+  let count = Int(length) + 1
+  let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: count)
+  buffer.initialize(repeating: 0, count: count)
+  inputBuffer = buffer
+  return buffer
+}
+
+@_cdecl("tokmak_text_event")
+public func tokmakTextEvent(_ action: Int32) {
+  guard let inputBuffer else { return }
+  let value = String(cString: inputBuffer)
+  if let rendered = renderer.performText(action: Int(action), value: value) {
+    update(rendered)
+  }
+}
+
 @_cdecl("tokmak_html")
 public func tokmakHTML() -> UnsafePointer<UInt8> {
   html.withUnsafeBufferPointer { $0.baseAddress! }
