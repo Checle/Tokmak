@@ -21,11 +21,6 @@ public protocol _TitledApp {
   static func _setTitle(_ title: String)
 }
 
-/// A visitor that can traverse an `App` tree.
-public protocol AppWalker: SceneWalker {
-  mutating func visit<A: App>(_ app: A)
-}
-
 /// The renderer is responsible for implementing certain functionality.
 public protocol App: _TitledApp {
   associatedtype Body: Scene
@@ -43,15 +38,6 @@ public protocol App: _TitledApp {
 
   init()
 
-  /// Traverse the app tree statically.
-  func walk<V: AppWalker>(_ visitor: inout V)
-
-}
-
-public extension App {
-  func walk<V: AppWalker>(_ visitor: inout V) {
-    visitor.visit(self)
-  }
 }
 
 public struct _AppConfiguration {

@@ -30,9 +30,10 @@ public struct _PreviewInterfaceOrientationView<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitPreviewInterfaceOrientationView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.orientation(value, content: content)
   }
+
 }
 
 public extension View {

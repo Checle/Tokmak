@@ -44,56 +44,48 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
     [AnyView(content)]
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
+  public func _makeView(_ context: inout _ViewContext) {
     #if hasFeature(Embedded)
-    if let background = modifier as? _BackgroundLayout {
-      let wrapper = _BackgroundView(content: content, color: background.color)
-      visitor.visitBackgroundView(wrapper)
-    } else if let padding = modifier as? _PaddingLayout {
-      let wrapper = _PaddingView(content: content, edges: padding.edges, insets: padding.insets)
-      visitor.visitPaddingView(wrapper)
-    } else if let frame = modifier as? _FrameLayout {
-      let wrapper = _FrameView(
-        content: content,
-        width: frame.width,
-        height: frame.height,
-        fillWidth: frame.fillWidth,
-        fillHeight: frame.fillHeight,
-        alignment: frame.alignment
+    if let modifier = modifier as? _BackgroundLayout {
+      context.background(modifier.color, content: content)
+    } else if let modifier = modifier as? _PaddingLayout {
+      context.padding(edges: modifier.edges, insets: modifier.insets, content: content)
+    } else if let modifier = modifier as? _FrameLayout {
+      context.frame(
+        width: modifier.width,
+        height: modifier.height,
+        fillWidth: modifier.fillWidth,
+        fillHeight: modifier.fillHeight,
+        alignment: modifier.alignment,
+        target: content.tokmakFrameSizedTarget,
+        content: content
       )
-      visitor.visitFrameView(wrapper)
-    } else if let foreground = modifier as? _ForegroundStyleLayout {
-      let wrapper = _ForegroundStyleView(content: content, color: foreground.color)
-      visitor.visitForegroundStyleView(wrapper)
-    } else if let alignment = modifier as? _MultilineTextAlignmentLayout {
-      let wrapper = _MultilineTextAlignmentView(content: content, alignment: alignment.alignment)
-      visitor.visitMultilineTextAlignmentView(wrapper)
-    } else if let orientation = modifier as? _PreviewInterfaceOrientationLayout {
-      let wrapper = _PreviewInterfaceOrientationView(content: content, value: orientation.value)
-      visitor.visitPreviewInterfaceOrientationView(wrapper)
-    } else if let clip = modifier as? _ClipShapeLayout<Circle> {
-      visitor.visitClipShapeView(_ClipShapeView(content: content, shape: clip.shape))
-    } else if let clip = modifier as? _ClipShapeLayout<RoundedRectangle> {
-      visitor.visitClipShapeView(_ClipShapeView(content: content, shape: clip.shape))
-    } else if let clip = modifier as? _ClipShapeLayout<Capsule> {
-      visitor.visitClipShapeView(_ClipShapeView(content: content, shape: clip.shape))
-    } else if let buttonStyle = modifier as? _ButtonStyleLayout<PlainButtonStyle> {
-      visitor.visitButtonStyleView(_ButtonStyleView(content: content, style: buttonStyle.style))
+    } else if let modifier = modifier as? _ForegroundStyleLayout {
+      context.foregroundStyle(modifier.color, content: content)
+    } else if let modifier = modifier as? _MultilineTextAlignmentLayout {
+      context.multilineTextAlignment(modifier.alignment, content: content)
+    } else if let modifier = modifier as? _PreviewInterfaceOrientationLayout {
+      context.orientation(modifier.value, content: content)
+    } else if let modifier = modifier as? _ClipShapeLayout<Circle> {
+      context.clipShape(modifier.shape, content: content)
+    } else if let modifier = modifier as? _ClipShapeLayout<RoundedRectangle> {
+      context.clipShape(modifier.shape, content: content)
+    } else if let modifier = modifier as? _ClipShapeLayout<Capsule> {
+      context.clipShape(modifier.shape, content: content)
+    } else if let modifier = modifier as? _ButtonStyleLayout<PlainButtonStyle> {
+      context.buttonStyle(modifier.style, content: content)
     } else {
-      // Embedded cannot decompose an unknown generic modifier via existentials, so any
-      // modifier without a case above is walked through transparently (the modifier is a no-op).
-      // _ClipShapeLayout / _ButtonStyleLayout are generic; the concrete shape/style specializations
-      // actually used by the app are matched explicitly above.
-      content.walk(&visitor)
+      context.visit(content)
     }
     #else
     if Modifier.Body.self == Never.self {
-      content.walk(&visitor)
+      context.visit(content)
     } else {
-      modifier.body(content: .init(modifier: modifier, view: content)).walk(&visitor)
+      context.visit(modifier.body(content: .init(modifier: modifier, view: content)))
     }
     #endif
   }
+
 }
 
 extension ModifiedContent: ViewModifier where Content: ViewModifier, Modifier: ViewModifier {

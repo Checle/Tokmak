@@ -20,8 +20,11 @@ public struct _SheetView<Content: View, SheetContent: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitSheetView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.visit(content)
+    if isPresented.wrappedValue {
+      context.sheet(dismiss, content: sheetContent())
+    }
   }
 
   public func dismiss() {
@@ -38,8 +41,11 @@ public struct _ItemSheetView<Content: View, Item: Identifiable, SheetContent: Vi
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitItemSheetView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.visit(content)
+    if let item = item.wrappedValue {
+      context.sheet(dismiss, content: sheetContent(item))
+    }
   }
 
   public func dismiss() {

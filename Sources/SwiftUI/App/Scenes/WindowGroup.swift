@@ -69,8 +69,8 @@ public struct WindowGroup<Content>: Scene, TitledScene where Content: View {
     neverScene("WindowGroup")
   }
 
-  public func walk<V: SceneWalker>(_ visitor: inout V) {
-    visitor.visit(self)
-    content.walk(&visitor)
+  public func _makeScene(_ context: inout _ViewContext) {
+    context.visit(content)
   }
+
 }

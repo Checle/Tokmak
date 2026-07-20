@@ -34,8 +34,8 @@ public struct _PaddingView<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitPaddingView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.padding(edges: edges, insets: insets, content: content)
   }
 
 

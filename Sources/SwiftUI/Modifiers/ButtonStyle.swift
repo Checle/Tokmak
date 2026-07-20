@@ -31,8 +31,8 @@ public struct _ButtonStyleView<Content: View, S: ButtonStyle>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitButtonStyleView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.buttonStyle(style, content: content)
   }
 
 
@@ -43,5 +43,3 @@ public extension View {
     modifier(_ButtonStyleLayout(style))
   }
 }
-
-

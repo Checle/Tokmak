@@ -21,7 +21,7 @@ public struct EmptyView: _PrimitiveView {
   @inlinable
   public init() {}
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {}
+  public func _makeView(_ context: inout _ViewContext) {}
 }
 
 // swiftlint:disable:next type_name
@@ -35,19 +35,13 @@ public struct _ConditionalContent<TrueContent, FalseContent>: _PrimitiveView, Vi
 
   let storage: Storage
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitConditionalContent(self)
-  }
-
-  @_spi(Tokmak)
-  public func walkSelectedContent<V: ViewWalker>(_ visitor: inout V) {
+  public func _makeView(_ context: inout _ViewContext) {
     switch storage {
-    case let .trueContent(view):
-      view.walk(&visitor)
-    case let .falseContent(view):
-      view.walk(&visitor)
+    case let .trueContent(view): context.trueContent(view)
+    case let .falseContent(view): context.falseContent(view)
     }
   }
+
 }
 
 extension _ConditionalContent: GroupView {
@@ -70,14 +64,6 @@ extension Optional: View where Wrapped: View {
     }
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    switch self {
-    case .none:
-      break
-    case let .some(wrapped):
-      wrapped.walk(&visitor)
-    }
-  }
 }
 
 @_spi(Tokmak)
@@ -125,12 +111,7 @@ public enum ViewBuilder {
 // swiftlint:disable large_tuple
 // swiftlint:disable function_parameter_count
 
-// Embedded Swift cannot decompose a tuple via existential casts (`value as? (any View, any View)`),
-// so `TupleView.walk` is a no-op there and multi-child containers render nothing. To support
-// multi-child layouts in embedded builds, `buildBlock` produces fully-typed `_TupleViewN` values
-// whose `_visit` walks each child with static dispatch. Non-embedded builds keep `TupleView`, which
-// the reflection-based renderer already understands.
-#if hasFeature(Embedded)
+// Preserve every child type so renderers need neither reflection nor type erasure.
 public extension ViewBuilder {
   static func buildBlock<C0, C1>(_ c0: C0, _ c1: C1) -> _TupleView2<C0, C1>
     where C0: View, C1: View
@@ -186,131 +167,3 @@ public extension ViewBuilder {
     _TupleView10(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)
   }
 }
-#else
-public extension ViewBuilder {
-  static func buildBlock<C0, C1>(_ c0: C0, _ c1: C1) -> TupleView<(C0, C1)>
-    where C0: View, C1: View
-  {
-    TupleView(c0, c1)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2
-  ) -> TupleView<(C0, C1, C2)> where C0: View, C1: View, C2: View {
-    TupleView(c0, c1, c2)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3
-  ) -> TupleView<(C0, C1, C2, C3)> where C0: View, C1: View, C2: View, C3: View {
-    TupleView(c0, c1, c2, c3)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3, C4>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3,
-    _ c4: C4
-  ) -> TupleView<(C0, C1, C2, C3, C4)> where C0: View, C1: View, C2: View, C3: View, C4: View {
-    TupleView(c0, c1, c2, c3, c4)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3, C4, C5>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3,
-    _ c4: C4,
-    _ c5: C5
-  ) -> TupleView<(C0, C1, C2, C3, C4, C5)>
-    where C0: View, C1: View, C2: View, C3: View, C4: View, C5: View
-  {
-    TupleView(c0, c1, c2, c3, c4, c5)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3, C4, C5, C6>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3,
-    _ c4: C4,
-    _ c5: C5,
-    _ c6: C6
-  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6)>
-    where C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View
-  {
-    TupleView(c0, c1, c2, c3, c4, c5, c6)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3,
-    _ c4: C4,
-    _ c5: C5,
-    _ c6: C6,
-    _ c7: C7
-  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7)>
-    where C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View, C7: View
-  {
-    TupleView(c0, c1, c2, c3, c4, c5, c6, c7)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3,
-    _ c4: C4,
-    _ c5: C5,
-    _ c6: C6,
-    _ c7: C7,
-    _ c8: C8
-  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8)>
-    where C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View, C7: View, C8: View
-  {
-    TupleView(c0, c1, c2, c3, c4, c5, c6, c7, c8)
-  }
-}
-
-public extension ViewBuilder {
-  static func buildBlock<C0, C1, C2, C3, C4, C5, C6, C7, C8, C9>(
-    _ c0: C0,
-    _ c1: C1,
-    _ c2: C2,
-    _ c3: C3,
-    _ c4: C4,
-    _ c5: C5,
-    _ c6: C6,
-    _ c7: C7,
-    _ c8: C8,
-    _ c9: C9
-  ) -> TupleView<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9)>
-    where C0: View, C1: View, C2: View, C3: View, C4: View, C5: View, C6: View, C7: View, C8: View,
-    C9: View
-  {
-    TupleView(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)
-  }
-}
-#endif

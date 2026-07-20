@@ -26,8 +26,8 @@ public struct NavigationStack<Content: View>: View {
     content
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitNavigationStack(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.navigationStack(content)
   }
 
 
@@ -46,8 +46,8 @@ public struct NavigationLink<Label: View, Destination: View>: View {
     label
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitNavigationLink(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.navigationLink(destination: destination, label: label)
   }
 
 

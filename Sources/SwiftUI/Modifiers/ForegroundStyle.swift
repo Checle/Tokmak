@@ -31,8 +31,8 @@ public struct _ForegroundStyleView<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitForegroundStyleView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.foregroundStyle(color, content: content)
   }
 
 
@@ -43,5 +43,3 @@ public extension View {
     modifier(_ForegroundStyleLayout(color))
   }
 }
-
-

@@ -26,8 +26,8 @@ public struct Spacer: _PrimitiveView {
     neverBody("Spacer")
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitSpacer(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.spacer(minLength)
   }
 
 

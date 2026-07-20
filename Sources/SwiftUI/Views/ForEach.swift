@@ -76,11 +76,12 @@ public struct _ForEachContent<Data, ID, Content>: _PrimitiveView
     neverBody("_ForEachContent")
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
+  public func _makeView(_ context: inout _ViewContext) {
     for element in data {
-      content(element).id(id(element)).walk(&visitor)
+      context.visit(content(element).id(id(element)))
     }
   }
+
 }
 
 extension _ForEachContent: GroupView {

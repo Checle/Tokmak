@@ -103,8 +103,8 @@ public struct Text: _PrimitiveView, Equatable {
     self.init(storage: .verbatim(String(content)))
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitText(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.text(self)
   }
 
 

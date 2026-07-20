@@ -20,9 +20,7 @@
 public struct _AnyScene: Scene {
   init<S: Scene>(_ scene: S) {}
 
-  public func walk<V: SceneWalker>(_ visitor: inout V) {
-    fatalError("_AnyScene is unavailable in embedded builds.")
-  }
+  public func _makeScene(_ context: inout _ViewContext) {}
 
   @_spi(Tokmak)
   public var body: Never {
@@ -37,27 +35,16 @@ public struct _AnyScene: Scene {
   /// The type of the underlying `scene`
   let type: Any.Type
 
-  let walkClosure: (inout any SceneWalker, Any) -> ()
-
   init<S: Scene>(_ scene: S) {
     if let anyScene = scene as? _AnyScene {
       self = anyScene
     } else {
       self.scene = scene
       type = S.self
-      walkClosure = { visitor, scene in
-        var v = visitor
-        (scene as! S).walk(&v)
-        visitor = v
-      }
     }
   }
 
-  public func walk<V: SceneWalker>(_ visitor: inout V) {
-    var anyVisitor: any SceneWalker = visitor
-    walkClosure(&anyVisitor, scene)
-    visitor = anyVisitor as! V
-  }
+  public func _makeScene(_ context: inout _ViewContext) {}
 
   @_spi(Tokmak)
   public var body: Never {

@@ -39,9 +39,6 @@ public struct _ViewModifier_Content<Modifier>: View
     view
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    view.walk(&visitor)
-  }
 }
 
 public extension View {

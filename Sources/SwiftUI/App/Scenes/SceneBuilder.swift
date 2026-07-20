@@ -53,12 +53,12 @@ public struct _ConditionalScene<TrueContent, FalseContent>: Scene
     neverScene("_ConditionalScene")
   }
 
-  public func walk<V: SceneWalker>(_ visitor: inout V) {
+  public func _makeScene(_ context: inout _ViewContext) {
     switch storage {
     case let .trueContent(scene):
-      scene.walk(&visitor)
+      scene._makeScene(&context)
     case let .falseContent(scene):
-      scene.walk(&visitor)
+      scene._makeScene(&context)
     }
   }
 }
@@ -68,12 +68,12 @@ extension Optional: Scene where Wrapped: Scene {
     neverScene("Optional<Scene>")
   }
 
-  public func walk<V: SceneWalker>(_ visitor: inout V) {
+  public func _makeScene(_ context: inout _ViewContext) {
     switch self {
     case .none:
       break
     case let .some(scene):
-      scene.walk(&visitor)
+      scene._makeScene(&context)
     }
   }
 }
@@ -85,7 +85,7 @@ public extension SceneBuilder {
   static func buildBlock<C0, C1>(_ c0: C0, _ c1: C1) -> some Scene where C0: Scene,
     C1: Scene
   {
-    _TupleScene((c0, c1))
+    _TupleScene((c0, c1), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context) })
   }
 }
 
@@ -93,7 +93,7 @@ public extension SceneBuilder {
   static func buildBlock<C0, C1, C2>(_ c0: C0, _ c1: C1, _ c2: C2) -> some Scene
     where C0: Scene, C1: Scene, C2: Scene
   {
-    _TupleScene((c0, c1, c2))
+    _TupleScene((c0, c1, c2), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context) })
   }
 }
 
@@ -104,7 +104,7 @@ public extension SceneBuilder {
     _ c2: C2,
     _ c3: C3
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene {
-    _TupleScene((c0, c1, c2, c3))
+    _TupleScene((c0, c1, c2, c3), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context) })
   }
 }
 
@@ -116,7 +116,7 @@ public extension SceneBuilder {
     _ c3: C3,
     _ c4: C4
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene, C4: Scene {
-    _TupleScene((c0, c1, c2, c3, c4))
+    _TupleScene((c0, c1, c2, c3, c4), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context); c4._makeScene(&context) })
   }
 }
 
@@ -131,7 +131,7 @@ public extension SceneBuilder {
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene, C4: Scene,
     C5: Scene
   {
-    _TupleScene((c0, c1, c2, c3, c4, c5))
+    _TupleScene((c0, c1, c2, c3, c4, c5), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context); c4._makeScene(&context); c5._makeScene(&context) })
   }
 }
 
@@ -147,7 +147,7 @@ public extension SceneBuilder {
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene,
     C4: Scene, C5: Scene, C6: Scene
   {
-    _TupleScene((c0, c1, c2, c3, c4, c5, c6))
+    _TupleScene((c0, c1, c2, c3, c4, c5, c6), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context); c4._makeScene(&context); c5._makeScene(&context); c6._makeScene(&context) })
   }
 }
 
@@ -164,7 +164,7 @@ public extension SceneBuilder {
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene, C4: Scene, C5: Scene, C6: Scene,
     C7: Scene
   {
-    _TupleScene((c0, c1, c2, c3, c4, c5, c6, c7))
+    _TupleScene((c0, c1, c2, c3, c4, c5, c6, c7), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context); c4._makeScene(&context); c5._makeScene(&context); c6._makeScene(&context); c7._makeScene(&context) })
   }
 }
 
@@ -182,7 +182,7 @@ public extension SceneBuilder {
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene, C4: Scene, C5: Scene, C6: Scene,
     C7: Scene, C8: Scene
   {
-    _TupleScene((c0, c1, c2, c3, c4, c5, c6, c7, c8))
+    _TupleScene((c0, c1, c2, c3, c4, c5, c6, c7, c8), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context); c4._makeScene(&context); c5._makeScene(&context); c6._makeScene(&context); c7._makeScene(&context); c8._makeScene(&context) })
   }
 }
 
@@ -201,6 +201,6 @@ public extension SceneBuilder {
   ) -> some Scene where C0: Scene, C1: Scene, C2: Scene, C3: Scene, C4: Scene, C5: Scene, C6: Scene,
     C7: Scene, C8: Scene, C9: Scene
   {
-    _TupleScene((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9))
+    _TupleScene((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9), makeScenes: { context in c0._makeScene(&context); c1._makeScene(&context); c2._makeScene(&context); c3._makeScene(&context); c4._makeScene(&context); c5._makeScene(&context); c6._makeScene(&context); c7._makeScene(&context); c8._makeScene(&context); c9._makeScene(&context) })
   }
 }

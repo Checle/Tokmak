@@ -28,8 +28,8 @@ public struct TextField: _PrimitiveView {
     neverBody("TextField")
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitTextField(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.textField(self)
   }
 
 

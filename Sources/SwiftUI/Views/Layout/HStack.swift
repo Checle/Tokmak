@@ -28,8 +28,8 @@ public struct HStack<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitHStack(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.hStack(alignment: alignment, spacing: spacing, content: content)
   }
 
 
@@ -53,8 +53,8 @@ public struct _InlineFlow<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitInlineFlow(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.inlineFlow(spacing: spacing, lineSpacing: lineSpacing, content: content)
   }
 
 

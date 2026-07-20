@@ -21,6 +21,7 @@ public class FiberNode {
   public var target: UnsafeMutableRawPointer?
   public var ownsTarget: Bool = false
   public var index: Int = 0
+  public var kind: UInt8 = .max
   public var reconciliationIdentity: TokmakIdentityKey?
   
   /// Retained StateBox<T> instances keyed by their source declaration.
@@ -31,6 +32,68 @@ public class FiberNode {
   public var cachedIntState: Int = -1
 
   public init() {}
+
+  public final func reconcileChild(
+    kind: UInt8,
+    at index: Int,
+    identity: TokmakIdentityKey? = nil
+  ) -> (fiber: FiberNode, replaced: FiberNode?) {
+    if let identity, let matched = findChild(with: identity) {
+      if matched.fiber.kind == kind {
+        detachChild(matched.fiber, previous: matched.previous)
+        matched.fiber.index = index
+        insertChild(matched.fiber, at: index)
+        return (matched.fiber, nil)
+      }
+
+      let replacement = FiberNode()
+      replacement.kind = kind
+      replacement.index = index
+      replacement.reconciliationIdentity = identity
+      detachChild(matched.fiber, previous: matched.previous)
+      insertChild(replacement, at: index)
+      return (replacement, matched.fiber)
+    }
+
+    var previous: FiberNode?
+    var current = child
+    while let fiber = current, fiber.index < index {
+      previous = fiber
+      current = fiber.sibling
+    }
+
+    if let fiber = current, fiber.index == index {
+      if fiber.kind == kind, fiber.reconciliationIdentity == identity {
+        return (fiber, nil)
+      }
+
+      let replacement = FiberNode()
+      replacement.kind = kind
+      replacement.index = index
+      replacement.reconciliationIdentity = identity
+      replacement.sibling = fiber.sibling
+      if let previous {
+        previous.sibling = replacement
+      } else {
+        child = replacement
+      }
+      fiber.sibling = nil
+      return (replacement, fiber)
+    }
+
+    let fiber = FiberNode()
+    fiber.kind = kind
+    fiber.index = index
+    fiber.reconciliationIdentity = identity
+    if let previous {
+      fiber.sibling = previous.sibling
+      previous.sibling = fiber
+    } else {
+      fiber.sibling = child
+      child = fiber
+    }
+    return (fiber, nil)
+  }
 
   public final func reconcileChild<Child>(
     _ type: Child.Type,

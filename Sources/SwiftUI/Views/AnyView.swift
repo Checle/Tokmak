@@ -21,9 +21,8 @@
 public struct AnyView: _PrimitiveView {
   public init<V>(_ view: V) where V: View {}
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    fatalError("AnyView is unavailable in embedded builds.")
-  }
+  public func _makeView(_ context: inout _ViewContext) {}
+
 }
 
 public func mapAnyView<T, V>(_ anyView: AnyView, transform: (V) -> T) -> T? {
@@ -48,10 +47,7 @@ public struct AnyView: _PrimitiveView {
   /// The actual `View` value wrapped within this `AnyView`.
   var view: Any
 
-  /** Type-erased `body` of the underlying `view`. Needs to take a fresh version of `view` as an
-   argument, otherwise it captures an old value of the `body` property.
-   */
-  let walkClosure: (inout any ViewWalker, Any) -> ()
+  let makeView: (inout _ViewContext) -> Void
 
   public init<V>(_ view: V) where V: View {
     if let anyView = view as? AnyView {
@@ -60,19 +56,14 @@ public struct AnyView: _PrimitiveView {
       type = V.self
       self.view = view
 
-      walkClosure = { visitor, view in
-        var v = visitor
-        (view as! V).walk(&v)
-        visitor = v
-      }
+      makeView = { $0.visit(view) }
     }
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    var anyVisitor: any ViewWalker = visitor
-    walkClosure(&anyVisitor, view)
-    visitor = anyVisitor as! V
+  public func _makeView(_ context: inout _ViewContext) {
+    makeView(&context)
   }
+
 }
 
 public func mapAnyView<T, V>(_ anyView: AnyView, transform: (V) -> T) -> T? {

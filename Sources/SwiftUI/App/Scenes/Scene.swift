@@ -16,25 +16,19 @@
 //  Created by Carson Katri on 7/16/20.
 //
 
-/// A visitor that can traverse a `Scene` tree.
-public protocol SceneWalker: ViewWalker {
-  mutating func visit<S: Scene>(_ scene: S)
-}
-
 public protocol Scene {
   associatedtype Body: Scene
 
   var body: Self.Body { get }
-
-  /// Traverse the scene tree statically.
-  func walk<V: SceneWalker>(_ visitor: inout V)
+  func _makeScene(_ context: inout _ViewContext)
 
 }
 
 public extension Scene {
-  func walk<V: SceneWalker>(_ visitor: inout V) {
-    visitor.visit(self)
+  func _makeScene(_ context: inout _ViewContext) {
+    body._makeScene(&context)
   }
+
 }
 
 protocol TitledScene {
@@ -52,7 +46,7 @@ public protocol SceneDeferredToRenderer {
 }
 
 extension Never: Scene {
-  public func walk<V: SceneWalker>(_ visitor: inout V) {}
+  public func _makeScene(_ context: inout _ViewContext) {}
 }
 
 /// Calls `fatalError` with an explanation that a given `type` is a primitive `Scene`

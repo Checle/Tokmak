@@ -15,104 +15,22 @@
 
 public struct _TupleScene<T>: Scene {
   public let scenes: T
+  private let makeScenes: (inout _ViewContext) -> Void
 
-  public init(_ scenes: T) {
+  public init(_ scenes: T, makeScenes: @escaping (inout _ViewContext) -> Void) {
     self.scenes = scenes
+    self.makeScenes = makeScenes
   }
 
   public var body: Never {
     neverScene("_TupleScene")
   }
 
-  public func walk<V: SceneWalker>(_ visitor: inout V) {
-    visitor.visit(self)
-    walkTupleScenes(scenes, &visitor)
+  public func _makeScene(_ context: inout _ViewContext) {
+    makeScenes(&context)
   }
 }
 
 extension _TupleScene: ParentScene {
-  public var children: [_AnyScene] {
-    []
-  }
-}
-
-private func walkTupleScenes<V: SceneWalker, T>(_ scenes: T, _ visitor: inout V) {
-  #if hasFeature(Embedded)
-  // No-op in Embedded Swift (dynamic casting of existentials is not supported)
-  #else
-  if let scenes = scenes as? (any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-    walkAnyScene(scenes.4, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-    walkAnyScene(scenes.4, &visitor)
-    walkAnyScene(scenes.5, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-    walkAnyScene(scenes.4, &visitor)
-    walkAnyScene(scenes.5, &visitor)
-    walkAnyScene(scenes.6, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-    walkAnyScene(scenes.4, &visitor)
-    walkAnyScene(scenes.5, &visitor)
-    walkAnyScene(scenes.6, &visitor)
-    walkAnyScene(scenes.7, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-    walkAnyScene(scenes.4, &visitor)
-    walkAnyScene(scenes.5, &visitor)
-    walkAnyScene(scenes.6, &visitor)
-    walkAnyScene(scenes.7, &visitor)
-    walkAnyScene(scenes.8, &visitor)
-  } else if let scenes = scenes as? (any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene, any Scene) {
-    walkAnyScene(scenes.0, &visitor)
-    walkAnyScene(scenes.1, &visitor)
-    walkAnyScene(scenes.2, &visitor)
-    walkAnyScene(scenes.3, &visitor)
-    walkAnyScene(scenes.4, &visitor)
-    walkAnyScene(scenes.5, &visitor)
-    walkAnyScene(scenes.6, &visitor)
-    walkAnyScene(scenes.7, &visitor)
-    walkAnyScene(scenes.8, &visitor)
-    walkAnyScene(scenes.9, &visitor)
-  }
-  #endif
-}
-
-private func walkAnyScene<V: SceneWalker>(_ scene: Any, _ visitor: inout V) {
-  #if hasFeature(Embedded)
-  // No-op in Embedded Swift
-  #else
-  if let scene = scene as? any Scene {
-    scene.walk(&visitor)
-  }
-  #endif
+  public var children: [_AnyScene] { [] }
 }

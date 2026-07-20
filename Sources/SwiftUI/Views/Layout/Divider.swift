@@ -20,8 +20,8 @@ public struct Divider: _PrimitiveView {
     neverBody("Divider")
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitDivider(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.divider()
   }
 
 

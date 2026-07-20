@@ -24,8 +24,8 @@ public struct Button<Label: View>: View {
 
   public var body: Label { label }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitButton(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.button(action, label: label)
   }
 
 

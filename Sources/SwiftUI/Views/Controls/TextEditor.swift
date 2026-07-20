@@ -24,7 +24,8 @@ public struct TextEditor: _PrimitiveView {
     neverBody("TextEditor")
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitTextEditor(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.textEditor(self)
   }
+
 }

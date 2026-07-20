@@ -31,8 +31,8 @@ public struct _MultilineTextAlignmentView<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitMultilineTextAlignmentView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.multilineTextAlignment(alignment, content: content)
   }
 
 

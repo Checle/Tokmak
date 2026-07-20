@@ -36,8 +36,8 @@ public struct List<Content: View>: View {
     content
   }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitList(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.list(content)
   }
 
 

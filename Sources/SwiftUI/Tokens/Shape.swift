@@ -19,8 +19,8 @@ public struct _FilledShape<S: Shape>: _PrimitiveView, _ShapeFrameSizedControl {
   public let shape: S
   public let color: Color
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitFilledShape(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.filledShape(shape, color: color)
   }
 
 

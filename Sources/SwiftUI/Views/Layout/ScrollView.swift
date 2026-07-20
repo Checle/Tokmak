@@ -30,5 +30,9 @@ public struct ScrollView<Content: View>: View {
 
   public var body: Content { content }
 
+  public func _makeView(_ context: inout _ViewContext) {
+    context.scrollView(axes, showsIndicators: showsIndicators, content: content)
+  }
+
 
 }

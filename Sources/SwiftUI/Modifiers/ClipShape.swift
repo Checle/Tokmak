@@ -31,8 +31,8 @@ public struct _ClipShapeView<Content: View, S: Shape>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitClipShapeView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.clipShape(shape, content: content)
   }
 
 
@@ -43,5 +43,3 @@ public extension View {
     modifier(_ClipShapeLayout(shape))
   }
 }
-
-

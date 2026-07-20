@@ -22,8 +22,8 @@ public struct ZStack<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitZStack(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.zStack(content)
   }
 
 

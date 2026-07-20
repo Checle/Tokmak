@@ -56,78 +56,6 @@ public struct TupleView<T>: _PrimitiveView, View {
     value = (v1, v2, v3, v4, v5, v6, v7, v8, v9, v10)
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    #if hasFeature(Embedded)
-    // No-op in Embedded Swift (dynamic casting of existentials is not supported)
-    #else
-    if let v = value as? (any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-    } else if let v = value as? (any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-      walkAny(v.4, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-      walkAny(v.4, &visitor)
-      walkAny(v.5, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-      walkAny(v.4, &visitor)
-      walkAny(v.5, &visitor)
-      walkAny(v.6, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View, any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-      walkAny(v.4, &visitor)
-      walkAny(v.5, &visitor)
-      walkAny(v.6, &visitor)
-      walkAny(v.7, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View, any View, any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-      walkAny(v.4, &visitor)
-      walkAny(v.5, &visitor)
-      walkAny(v.6, &visitor)
-      walkAny(v.7, &visitor)
-      walkAny(v.8, &visitor)
-    } else if let v = value as? (any View, any View, any View, any View, any View, any View, any View, any View, any View, any View) {
-      walkAny(v.0, &visitor)
-      walkAny(v.1, &visitor)
-      walkAny(v.2, &visitor)
-      walkAny(v.3, &visitor)
-      walkAny(v.4, &visitor)
-      walkAny(v.5, &visitor)
-      walkAny(v.6, &visitor)
-      walkAny(v.7, &visitor)
-      walkAny(v.8, &visitor)
-      walkAny(v.9, &visitor)
-    } else if let v = value as? any View {
-      walkAny(v, &visitor)
-    }
-    #endif
-  }
 }
 
 extension TupleView: ParentView {
@@ -159,14 +87,4 @@ extension TupleView: ParentView {
     return []
     #endif
   }
-}
-
-func walkAny<V: ViewWalker>(_ view: Any, _ visitor: inout V) {
-  #if hasFeature(Embedded)
-  // No-op in Embedded Swift
-  #else
-  if let view = view as? any View {
-    view.walk(&visitor)
-  }
-  #endif
 }

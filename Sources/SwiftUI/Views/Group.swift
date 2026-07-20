@@ -24,9 +24,10 @@ public struct Group<Content: View>: _PrimitiveView {
     neverBody("Group")
   }
 
-  public func walk<V: ViewWalker>(_ visitor: inout V) {
-    content.walk(&visitor)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.visit(content)
   }
+
 }
 
 extension Group: GroupView {

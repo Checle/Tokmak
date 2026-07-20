@@ -22,8 +22,8 @@ public struct TabView<Content: View>: View {
 
   public var body: Content { content }
 
-  public func _visit<V: ViewWalker>(_ visitor: inout V) {
-    visitor.visitTabView(self)
+  public func _makeView(_ context: inout _ViewContext) {
+    context.tabView(content)
   }
 
 
@@ -36,6 +36,10 @@ public struct _TabItemView<Content: View, Label: View>: View {
   public let title: String
 
   public var body: Content { content }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.tabItem(title, content: content)
+  }
 
   init(content: Content, label: Label) {
     self.content = content

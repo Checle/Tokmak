@@ -25,3 +25,390 @@ public protocol Renderer: AnyObject {
 
   func render<V: View>(_ view: V)
 }
+
+public struct _ViewContent {
+  private let visitContent: (inout _ViewContext) -> Void
+
+  public init<V: View>(_ view: V) {
+    visitContent = { $0.visit(view) }
+  }
+
+  public func visit(_ context: inout _ViewContext) {
+    visitContent(&context)
+  }
+}
+
+public struct _NativeElement {
+  private let makeTarget: (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> UnsafeMutableRawPointer
+  private let updateTarget: (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Void
+
+  public init<V: NativeView>(_ view: V) {
+    makeTarget = view._nativeNew
+    updateTarget = view._nativeUpdate
+  }
+
+  public func make(
+    renderer: UnsafeMutableRawPointer,
+    parent: UnsafeMutableRawPointer
+  ) -> UnsafeMutableRawPointer {
+    makeTarget(renderer, parent)
+  }
+
+  public func update(renderer: UnsafeMutableRawPointer, target: UnsafeMutableRawPointer) {
+    updateTarget(renderer, target)
+  }
+}
+
+public enum _ShapeKind {
+  case circle
+  case roundedRectangle(CGFloat)
+  case capsule
+  case unknown
+}
+
+public enum _ViewElement {
+  case body
+  case native(_NativeElement)
+  case text(Text)
+  case vStack(HorizontalAlignment, CGFloat?)
+  case hStack(VerticalAlignment, CGFloat?)
+  case inlineFlow(CGFloat, CGFloat)
+  case zStack
+  case tabView
+  case tabItem(String)
+  case button(() -> Void)
+  case spacer(CGFloat?)
+  case divider
+  case image(Image)
+  case textField(TextField)
+  case textEditor(TextEditor)
+  case list
+  case navigationStack(_ViewContent)
+  case navigationLink(_ViewContent)
+  case scrollView(Axis.Set, Bool)
+  case contentUnavailable
+  case filledShape(_ShapeKind, Color)
+  case frame(CGFloat?, CGFloat?, Bool, Bool, Alignment, TokmakFrameSizedTarget)
+  case padding(Edge.Set, EdgeInsets?)
+  case clipShape(_ShapeKind)
+  case background(Color)
+  case foregroundStyle(Color)
+  case plainButtonStyle(Bool)
+  case multilineTextAlignment(TextAlignment)
+  case orientation(InterfaceOrientation)
+  case sheet(() -> Void)
+  case cover
+  case identity
+  case trueContent
+  case falseContent
+
+  var kind: UInt8 {
+    switch self {
+    case .body: 0
+    case .native: 1
+    case .text: 2
+    case .vStack: 3
+    case .hStack: 4
+    case .inlineFlow: 5
+    case .zStack: 6
+    case .tabView: 7
+    case .tabItem: 8
+    case .button: 9
+    case .spacer: 10
+    case .divider: 11
+    case .image: 12
+    case .textField: 13
+    case .textEditor: 14
+    case .list: 15
+    case .navigationStack: 16
+    case .navigationLink: 17
+    case .scrollView: 18
+    case .contentUnavailable: 19
+    case .filledShape: 20
+    case .frame: 21
+    case .padding: 22
+    case .clipShape: 23
+    case .background: 24
+    case .foregroundStyle: 25
+    case .plainButtonStyle: 26
+    case .multilineTextAlignment: 27
+    case .orientation: 28
+    case .sheet: 29
+    case .cover: 30
+    case .identity: 31
+    case .trueContent: 32
+    case .falseContent: 33
+    }
+  }
+}
+
+public protocol _ViewBackend: AnyObject {
+  var redraw: () -> Void { get }
+  func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool
+  func end(_ element: _ViewElement, _ fiber: FiberNode)
+  func remove(_ fibers: [FiberNode])
+}
+
+public struct _ViewContext {
+  private let backend: any _ViewBackend
+  private var currentFiber: FiberNode
+  private var childIndex = 0
+  private var makesBody = false
+
+  public init(backend: any _ViewBackend, root: FiberNode) {
+    self.backend = backend
+    currentFiber = root
+  }
+
+  public mutating func visit<V: View>(_ view: V) {
+    let outerRequest = makesBody
+    makesBody = false
+    view._makeView(&self)
+    let requested = makesBody
+    makesBody = outerRequest
+    if requested { body(view) }
+  }
+
+  mutating func makeBody() {
+    makesBody = true
+  }
+
+  public mutating func finish() {
+    backend.remove(currentFiber.pruneChildren(after: childIndex - 1))
+  }
+
+  var stateFiber: FiberNode { currentFiber }
+  var redraw: () -> Void { backend.redraw }
+
+  mutating func beginBody(
+    _ identity: TokmakIdentityKey?
+  ) -> (FiberNode, Int, _ViewElement, Bool) {
+    enter(.body, identity: identity)
+  }
+
+  mutating func endBody(_ state: (FiberNode, Int, _ViewElement, Bool)) {
+    leave(state)
+  }
+
+  private mutating func body<V: View>(_ view: V) {
+    let state = beginBody(view.reconciliationIdentity)
+    if state.3 {
+      var context = self
+      withStateContext(fiber: currentFiber, redraw: redraw) {
+        context.visit(view.body)
+      }
+      self = context
+    }
+    endBody(state)
+  }
+
+  public mutating func native<V: NativeView>(_ view: V) {
+    leaf(.native(_NativeElement(view)))
+  }
+
+  public mutating func text(_ view: Text) {
+    leaf(.text(view))
+  }
+
+  public mutating func button<Label: View>(_ action: @escaping () -> Void, label: Label) {
+    container(.button(action), content: label)
+  }
+
+  public mutating func vStack<Content: View>(
+    alignment: HorizontalAlignment,
+    spacing: CGFloat?,
+    content: Content
+  ) {
+    container(.vStack(alignment, spacing), content: content)
+  }
+
+  public mutating func hStack<Content: View>(
+    alignment: VerticalAlignment,
+    spacing: CGFloat?,
+    content: Content
+  ) {
+    container(.hStack(alignment, spacing), content: content)
+  }
+
+  public mutating func inlineFlow<Content: View>(
+    spacing: CGFloat,
+    lineSpacing: CGFloat,
+    content: Content
+  ) {
+    container(.inlineFlow(spacing, lineSpacing), content: content)
+  }
+
+  public mutating func zStack<Content: View>(_ content: Content) {
+    container(.zStack, content: content)
+  }
+
+  public mutating func tabView<Content: View>(_ content: Content) {
+    container(.tabView, content: content)
+  }
+
+  public mutating func tabItem<Content: View>(_ title: String, content: Content) {
+    container(.tabItem(title), content: content)
+  }
+
+  public mutating func spacer(_ minLength: CGFloat?) { leaf(.spacer(minLength)) }
+  public mutating func divider() { leaf(.divider) }
+  public mutating func image(_ view: Image) { leaf(.image(view)) }
+  public mutating func textField(_ view: TextField) { leaf(.textField(view)) }
+  public mutating func textEditor(_ view: TextEditor) { leaf(.textEditor(view)) }
+
+  public mutating func list<Content: View>(_ content: Content) {
+    container(.list, content: content)
+  }
+
+  public mutating func navigationStack<Content: View>(_ content: Content) {
+    container(.navigationStack(_ViewContent(content)), content: content)
+  }
+
+  public mutating func navigationLink<Label: View, Destination: View>(
+    destination: Destination,
+    label: Label
+  ) {
+    container(.navigationLink(_ViewContent(destination)), content: label)
+  }
+
+  public mutating func scrollView<Content: View>(
+    _ axes: Axis.Set,
+    showsIndicators: Bool,
+    content: Content
+  ) {
+    container(.scrollView(axes, showsIndicators), content: content)
+  }
+
+  public mutating func contentUnavailable<Content: View>(_ content: Content) {
+    container(.contentUnavailable, content: content)
+  }
+
+  public mutating func filledShape<S: Shape>(_ shape: S, color: Color) {
+    leaf(.filledShape(shapeKind(shape), color))
+  }
+
+  public mutating func frame<Content: View>(
+    width: CGFloat?,
+    height: CGFloat?,
+    fillWidth: Bool,
+    fillHeight: Bool,
+    alignment: Alignment,
+    target: TokmakFrameSizedTarget,
+    content: Content
+  ) {
+    container(
+      .frame(width, height, fillWidth, fillHeight, alignment, target),
+      content: content
+    )
+  }
+
+  public mutating func padding<Content: View>(
+    edges: Edge.Set,
+    insets: EdgeInsets?,
+    content: Content
+  ) {
+    container(.padding(edges, insets), content: content)
+  }
+
+  public mutating func clipShape<Content: View, S: Shape>(_ shape: S, content: Content) {
+    container(.clipShape(shapeKind(shape)), content: content)
+  }
+
+  public mutating func background<Content: View>(_ color: Color, content: Content) {
+    container(.background(color), content: content)
+  }
+
+  public mutating func foregroundStyle<Content: View>(_ color: Color, content: Content) {
+    container(.foregroundStyle(color), content: content)
+  }
+
+  public mutating func buttonStyle<Content: View, S: ButtonStyle>(_ style: S, content: Content) {
+    container(.plainButtonStyle(style is PlainButtonStyle), content: content)
+  }
+
+  public mutating func multilineTextAlignment<Content: View>(
+    _ alignment: TextAlignment,
+    content: Content
+  ) {
+    container(.multilineTextAlignment(alignment), content: content)
+  }
+
+  public mutating func orientation<Content: View>(
+    _ orientation: InterfaceOrientation,
+    content: Content
+  ) {
+    container(.orientation(orientation), content: content)
+  }
+
+  public mutating func sheet<Content: View>(_ dismiss: @escaping () -> Void, content: Content) {
+    container(.sheet(dismiss), content: content)
+  }
+
+  public mutating func cover<Content: View>(_ content: Content) {
+    container(.cover, content: content)
+  }
+
+  public mutating func identified<Content: View>(
+    _ identity: TokmakIdentityKey?,
+    content: Content
+  ) {
+    container(.identity, identity: identity, content: content)
+  }
+
+  public mutating func trueContent<Content: View>(_ content: Content) {
+    container(.trueContent, content: content)
+  }
+
+  public mutating func falseContent<Content: View>(_ content: Content) {
+    container(.falseContent, content: content)
+  }
+
+  private mutating func container<Content: View>(
+    _ element: _ViewElement,
+    identity: TokmakIdentityKey? = nil,
+    content: Content
+  ) {
+    let state = enter(element, identity: identity)
+    if state.3 { visit(content) }
+    leave(state)
+  }
+
+  private mutating func leaf(_ element: _ViewElement) {
+    let state = enter(element)
+    leave(state)
+  }
+
+  private mutating func enter(
+    _ element: _ViewElement,
+    identity: TokmakIdentityKey? = nil
+  ) -> (FiberNode, Int, _ViewElement, Bool) {
+    let parent = currentFiber
+    let index = childIndex
+    let entry = parent.reconcileChild(
+      kind: element.kind,
+      at: index,
+      identity: identity
+    )
+    backend.remove(entry.replaced.map { [$0] } ?? [])
+    currentFiber = entry.fiber
+    childIndex = 0
+    let visitsChildren = backend.begin(element, entry.fiber)
+    return (parent, index, element, visitsChildren)
+  }
+
+  private mutating func leave(_ state: (FiberNode, Int, _ViewElement, Bool)) {
+    backend.end(state.2, currentFiber)
+    backend.remove(currentFiber.pruneChildren(after: childIndex - 1))
+    currentFiber = state.0
+    childIndex = state.1 + 1
+  }
+
+  private func shapeKind<S: Shape>(_ shape: S) -> _ShapeKind {
+    if shape is Circle { return .circle }
+    if let shape = shape as? RoundedRectangle {
+      return .roundedRectangle(shape.cornerRadius)
+    }
+    if shape is Capsule { return .capsule }
+    return .unknown
+  }
+}
