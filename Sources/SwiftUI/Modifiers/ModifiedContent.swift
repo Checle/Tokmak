@@ -46,7 +46,13 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
 
   public func _makeView(_ context: inout _ViewContext) {
     #if hasFeature(Embedded)
-    if let modifier = modifier as? _BackgroundLayout {
+    if let modifier = modifier as? _AppearanceActionModifier {
+      context.appearance(
+        appear: modifier.appear,
+        disappear: modifier.disappear,
+        content: content
+      )
+    } else if let modifier = modifier as? _BackgroundLayout {
       context.background(modifier.color, content: content)
     } else if let modifier = modifier as? _PaddingLayout {
       context.padding(edges: modifier.edges, insets: modifier.insets, content: content)
@@ -78,7 +84,13 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
       context.visit(content)
     }
     #else
-    if Modifier.Body.self == Never.self {
+    if let modifier = modifier as? _AppearanceActionModifier {
+      context.appearance(
+        appear: modifier.appear,
+        disappear: modifier.disappear,
+        content: content
+      )
+    } else if Modifier.Body.self == Never.self {
       context.visit(content)
     } else {
       context.visit(modifier.body(content: .init(modifier: modifier, view: content)))
@@ -86,6 +98,28 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
     #endif
   }
 
+}
+
+public struct _AppearanceActionModifier: ViewModifier {
+  public let appear: (() -> Void)?
+  public let disappear: (() -> Void)?
+
+  public typealias Body = Never
+
+  public init(appear: (() -> Void)?, disappear: (() -> Void)?) {
+    self.appear = appear
+    self.disappear = disappear
+  }
+}
+
+public extension View {
+  func onAppear(perform action: (() -> Void)? = nil) -> some View {
+    modifier(_AppearanceActionModifier(appear: action, disappear: nil))
+  }
+
+  func onDisappear(perform action: (() -> Void)? = nil) -> some View {
+    modifier(_AppearanceActionModifier(appear: nil, disappear: action))
+  }
 }
 
 extension ModifiedContent: ViewModifier where Content: ViewModifier, Modifier: ViewModifier {

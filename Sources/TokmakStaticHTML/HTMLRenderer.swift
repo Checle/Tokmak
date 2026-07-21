@@ -66,7 +66,7 @@ private final class HTMLBackend: _ViewBackend {
          .navigationStack, .navigationLink, .scrollView, .contentUnavailable,
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
-         .orientation, .cover, .identity, .trueContent, .falseContent:
+         .orientation, .cover, .identity, .appearance, .trueContent, .falseContent:
       break
     case let .text(text):
       output += "<span>\(escape(_TextProxy(text).rawText))</span>"

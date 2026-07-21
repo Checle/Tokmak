@@ -2,6 +2,13 @@ import XCTest
 @testable import SwiftUI
 
 final class StateTests: XCTestCase {
+  private final class Backend: _ViewBackend {
+    var redraw: () -> Void = {}
+    func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool { true }
+    func end(_ element: _ViewElement, _ fiber: FiberNode) {}
+    func remove(_ fibers: [FiberNode]) {}
+  }
+
   func testStatePersistsAcrossViewRecreation() {
     let fiber = FiberNode()
     var redraws = 0
@@ -43,5 +50,30 @@ final class StateTests: XCTestCase {
     XCTAssertEqual(first.wrappedValue, 10)
     XCTAssertEqual(second.wrappedValue, 20)
     XCTAssertEqual(fiber.stateSlots.count, 2)
+  }
+
+  func testAppearanceFollowsFiberLifetime() {
+    let root = FiberNode()
+    let backend = Backend()
+    var appeared = 0
+    var disappeared = 0
+
+    for _ in 0..<2 {
+      var context = _ViewContext(backend: backend, root: root)
+      context.visit(
+        Text("Visible")
+          .onAppear { appeared += 1 }
+          .onDisappear { disappeared += 1 }
+      )
+      context.finish()
+    }
+
+    XCTAssertEqual(appeared, 1)
+    XCTAssertEqual(disappeared, 0)
+
+    var context = _ViewContext(backend: backend, root: root)
+    context.visit(EmptyView())
+    context.finish()
+    XCTAssertEqual(disappeared, 1)
   }
 }

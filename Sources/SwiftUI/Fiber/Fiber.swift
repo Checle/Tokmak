@@ -28,10 +28,26 @@ public class FiberNode {
   public var stateSlots: [StateKey: UnsafeMutableRawPointer] = [:]
   public var scrollTargetIDs: [TokmakIdentityKey] = []
 
+  var appear: (() -> Void)?
+  var disappear: (() -> Void)?
+  var hasAppeared = false
+
   /// Renderer-internal cached integer state (e.g. active tab index). -1 = unset.
   public var cachedIntState: Int = -1
 
   public init() {}
+
+  func invokeDisappear() {
+    var current = child
+    while let fiber = current {
+      fiber.invokeDisappear()
+      current = fiber.sibling
+    }
+    if hasAppeared { disappear?() }
+    appear = nil
+    disappear = nil
+    hasAppeared = false
+  }
 
   public final func reconcileChild(
     kind: UInt8,

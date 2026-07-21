@@ -99,6 +99,7 @@ public enum _ViewElement {
   case sheet(() -> Void)
   case cover
   case identity
+  case appearance
   case trueContent
   case falseContent
 
@@ -136,8 +137,9 @@ public enum _ViewElement {
     case .sheet: 29
     case .cover: 30
     case .identity: 31
-    case .trueContent: 32
-    case .falseContent: 33
+    case .appearance: 32
+    case .trueContent: 33
+    case .falseContent: 34
     }
   }
 }
@@ -174,7 +176,7 @@ public struct _ViewContext {
   }
 
   public mutating func finish() {
-    backend.remove(currentFiber.pruneChildren(after: childIndex - 1))
+    remove(currentFiber.pruneChildren(after: childIndex - 1))
   }
 
   var stateFiber: FiberNode { currentFiber }
@@ -355,6 +357,22 @@ public struct _ViewContext {
     container(.identity, identity: identity, content: content)
   }
 
+  public mutating func appearance<Content: View>(
+    appear: (() -> Void)?,
+    disappear: (() -> Void)?,
+    content: Content
+  ) {
+    let state = enter(.appearance)
+    currentFiber.appear = appear
+    currentFiber.disappear = disappear
+    if !currentFiber.hasAppeared {
+      currentFiber.hasAppeared = true
+      appear?()
+    }
+    if state.3 { visit(content) }
+    leave(state)
+  }
+
   public mutating func trueContent<Content: View>(_ content: Content) {
     container(.trueContent, content: content)
   }
@@ -389,7 +407,7 @@ public struct _ViewContext {
       at: index,
       identity: identity
     )
-    backend.remove(entry.replaced.map { [$0] } ?? [])
+    remove(entry.replaced.map { [$0] } ?? [])
     currentFiber = entry.fiber
     childIndex = 0
     let visitsChildren = backend.begin(element, entry.fiber)
@@ -398,7 +416,7 @@ public struct _ViewContext {
 
   private mutating func leave(_ state: (FiberNode, Int, _ViewElement, Bool)) {
     backend.end(state.2, currentFiber)
-    backend.remove(currentFiber.pruneChildren(after: childIndex - 1))
+    remove(currentFiber.pruneChildren(after: childIndex - 1))
     currentFiber = state.0
     childIndex = state.1 + 1
   }
@@ -410,5 +428,10 @@ public struct _ViewContext {
     }
     if shape is Capsule { return .capsule }
     return .unknown
+  }
+
+  private func remove(_ fibers: [FiberNode]) {
+    for fiber in fibers { fiber.invokeDisappear() }
+    backend.remove(fibers)
   }
 }
