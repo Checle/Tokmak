@@ -73,4 +73,23 @@ final class HTMLRendererTests: XCTestCase {
     let dismissed = renderer.perform(action: 1)
     XCTAssertFalse(dismissed?.contains("Item sheet") == true)
   }
+
+  func testNavigationPushesAndPops() {
+    let renderer = HTMLRenderer()
+    let root = NavigationStack {
+      NavigationLink(destination: Text("Detail")) { Text("Open") }
+    }
+
+    let initial = renderer.render(root)
+    XCTAssertTrue(initial.contains("Open"))
+    XCTAssertFalse(initial.contains("Back"))
+
+    let detail = renderer.perform(action: 0)
+    XCTAssertTrue(detail?.contains("Detail") == true)
+    XCTAssertTrue(detail?.contains("Back") == true)
+
+    let returned = renderer.perform(action: 0)
+    XCTAssertTrue(returned?.contains("Open") == true)
+    XCTAssertFalse(returned?.contains("Back") == true)
+  }
 }

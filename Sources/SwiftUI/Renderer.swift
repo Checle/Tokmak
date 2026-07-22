@@ -28,14 +28,32 @@ public protocol Renderer: AnyObject {
 
 public struct _ViewContent {
   private let visitContent: (inout _ViewContext) -> Void
+  private let visitNavigationContent: (inout _ViewContext) -> Void
 
   public init<V: View>(_ view: V) {
     visitContent = { $0.visit(view) }
+    if let provider = view as? _TokmakToolbarProvider {
+      visitNavigationContent = {
+        $0.navigationBar(provider.tokmakToolbarItems)
+        provider.tokmakToolbarContent.visit(&$0)
+      }
+    } else {
+      visitNavigationContent = visitContent
+    }
   }
 
   public func visit(_ context: inout _ViewContext) {
     visitContent(&context)
   }
+
+  func visitNavigation(_ context: inout _ViewContext) {
+    visitNavigationContent(&context)
+  }
+}
+
+protocol _TokmakToolbarProvider {
+  var tokmakToolbarContent: _ViewContent { get }
+  var tokmakToolbarItems: _ViewContent { get }
 }
 
 public struct _NativeElement {
@@ -82,9 +100,11 @@ public enum _ViewElement {
   case image(Image)
   case textField(TextField)
   case textEditor(TextEditor)
+  case picker(_PickerElement)
   case list
-  case navigationStack(_ViewContent)
-  case navigationLink(_ViewContent)
+  case navigationStack
+  case navigationLink(() -> Void)
+  case navigationBack(() -> Void)
   case scrollView(Axis.Set, Bool)
   case contentUnavailable
   case filledShape(_ShapeKind, Color)
@@ -102,6 +122,8 @@ public enum _ViewElement {
   case appearance
   case trueContent
   case falseContent
+  case navigationBar
+  case toolbarItem(ToolbarItemPlacement)
 
   var kind: UInt8 {
     switch self {
@@ -120,26 +142,30 @@ public enum _ViewElement {
     case .image: 12
     case .textField: 13
     case .textEditor: 14
-    case .list: 15
-    case .navigationStack: 16
-    case .navigationLink: 17
-    case .scrollView: 18
-    case .contentUnavailable: 19
-    case .filledShape: 20
-    case .frame: 21
-    case .padding: 22
-    case .clipShape: 23
-    case .background: 24
-    case .foregroundStyle: 25
-    case .plainButtonStyle: 26
-    case .multilineTextAlignment: 27
-    case .orientation: 28
-    case .sheet: 29
-    case .cover: 30
-    case .identity: 31
-    case .appearance: 32
-    case .trueContent: 33
-    case .falseContent: 34
+    case .picker: 15
+    case .list: 16
+    case .navigationStack: 17
+    case .navigationLink: 18
+    case .navigationBack: 19
+    case .scrollView: 20
+    case .contentUnavailable: 21
+    case .filledShape: 22
+    case .frame: 23
+    case .padding: 24
+    case .clipShape: 25
+    case .background: 26
+    case .foregroundStyle: 27
+    case .plainButtonStyle: 28
+    case .multilineTextAlignment: 29
+    case .orientation: 30
+    case .sheet: 31
+    case .cover: 32
+    case .identity: 33
+    case .appearance: 34
+    case .trueContent: 35
+    case .falseContent: 36
+    case .navigationBar: 37
+    case .toolbarItem: 38
     }
   }
 }
@@ -156,6 +182,7 @@ public struct _ViewContext {
   private var currentFiber: FiberNode
   private var childIndex = 0
   private var makesBody = false
+  private var navigationFiber: FiberNode?
 
   public init(backend: any _ViewBackend, root: FiberNode) {
     self.backend = backend
@@ -257,20 +284,56 @@ public struct _ViewContext {
   public mutating func image(_ view: Image) { leaf(.image(view)) }
   public mutating func textField(_ view: TextField) { leaf(.textField(view)) }
   public mutating func textEditor(_ view: TextEditor) { leaf(.textEditor(view)) }
+  public mutating func picker(_ picker: _PickerElement) { leaf(.picker(picker)) }
 
   public mutating func list<Content: View>(_ content: Content) {
     container(.list, content: content)
   }
 
   public mutating func navigationStack<Content: View>(_ content: Content) {
-    container(.navigationStack(_ViewContent(content)), content: content)
+    let state = enter(.navigationStack)
+    if state.3 {
+      let previousNavigationFiber = navigationFiber
+      navigationFiber = currentFiber
+      if let destination = currentFiber.navigationPath.last {
+        let fiber = currentFiber
+        let redraw = self.redraw
+        leaf(.navigationBack {
+          _ = fiber.navigationPath.popLast()
+          redraw()
+        })
+        destination.visitNavigation(&self)
+      } else {
+        _ViewContent(content).visitNavigation(&self)
+      }
+      navigationFiber = previousNavigationFiber
+    }
+    leave(state)
+  }
+
+  mutating func navigationBar(_ items: _ViewContent) {
+    let state = enter(.navigationBar)
+    if state.3 { items.visit(&self) }
+    leave(state)
+  }
+
+  public mutating func toolbarItem<Content: View>(
+    _ placement: ToolbarItemPlacement,
+    content: Content
+  ) {
+    container(.toolbarItem(placement), content: content)
   }
 
   public mutating func navigationLink<Label: View, Destination: View>(
     destination: Destination,
     label: Label
   ) {
-    container(.navigationLink(_ViewContent(destination)), content: label)
+    let fiber = navigationFiber
+    let redraw = self.redraw
+    container(.navigationLink {
+      fiber?.navigationPath.append(_ViewContent(destination))
+      redraw()
+    }, content: label)
   }
 
   public mutating func scrollView<Content: View>(

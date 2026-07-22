@@ -57,4 +57,53 @@ public extension View {
   func navigationTitle(_ title: String) -> some View {
     self
   }
+
+  func toolbar<Items: View>(@ViewBuilder content: () -> Items) -> some View {
+    _ToolbarView(content: self, items: content())
+  }
+}
+
+public struct ToolbarItemPlacement: Equatable {
+  private let value: UInt8
+
+  private init(_ value: UInt8) { self.value = value }
+
+  public static let automatic = Self(0)
+  public static let principal = Self(1)
+  public static let topBarLeading = Self(2)
+  public static let topBarTrailing = Self(3)
+  public static let cancellationAction = Self(4)
+  public static let confirmationAction = Self(5)
+}
+
+public struct ToolbarItem<Content: View>: View {
+  public let placement: ToolbarItemPlacement
+  public let content: Content
+
+  public init(
+    placement: ToolbarItemPlacement = .automatic,
+    @ViewBuilder content: () -> Content
+  ) {
+    self.placement = placement
+    self.content = content()
+  }
+
+  public var body: Content { content }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.toolbarItem(placement, content: content)
+  }
+}
+
+struct _ToolbarView<Content: View, Items: View>: View, _TokmakToolbarProvider {
+  let content: Content
+  let items: Items
+
+  var body: Content { content }
+  var tokmakToolbarContent: _ViewContent { _ViewContent(content) }
+  var tokmakToolbarItems: _ViewContent { _ViewContent(items) }
+
+  func _makeView(_ context: inout _ViewContext) {
+    context.visit(content)
+  }
 }

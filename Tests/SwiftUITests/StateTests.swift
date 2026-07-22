@@ -4,7 +4,14 @@ import XCTest
 final class StateTests: XCTestCase {
   private final class Backend: _ViewBackend {
     var redraw: () -> Void = {}
-    func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool { true }
+    var navigationBack: (() -> Void)?
+    var picker: _PickerElement?
+
+    func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool {
+      if case let .navigationBack(action) = element { navigationBack = action }
+      if case let .picker(picker) = element { self.picker = picker }
+      return true
+    }
     func end(_ element: _ViewElement, _ fiber: FiberNode) {}
     func remove(_ fibers: [FiberNode]) {}
   }
@@ -76,4 +83,52 @@ final class StateTests: XCTestCase {
     context.finish()
     XCTAssertEqual(disappeared, 1)
   }
+
+  func testNavigationBackLeavesNoStaleControl() throws {
+    let root = FiberNode()
+    let backend = Backend()
+    var redraws = 0
+    backend.redraw = { redraws += 1 }
+
+    func render() {
+      backend.navigationBack = nil
+      var context = _ViewContext(backend: backend, root: root)
+      context.visit(NavigationStack { Text("Root") })
+      context.finish()
+    }
+
+    render()
+    XCTAssertNil(backend.navigationBack)
+
+    let stack = try XCTUnwrap(root.child)
+    stack.navigationPath.append(_ViewContent(Text("Destination")))
+    render()
+    XCTAssertNotNil(backend.navigationBack)
+
+    backend.navigationBack?()
+    render()
+    XCTAssertNil(backend.navigationBack)
+    XCTAssertTrue(stack.navigationPath.isEmpty)
+    XCTAssertEqual(redraws, 1)
+  }
+
+  func testPickerUpdatesSelection() throws {
+    var selection = 0
+    let backend = Backend()
+    var context = _ViewContext(backend: backend, root: FiberNode())
+    context.visit(Picker("Order", selection: Binding(
+      get: { selection },
+      set: { selection = $0 }
+    )) {
+      Text("References").tag(0)
+      Text("Name").tag(1)
+    })
+    context.finish()
+
+    let picker = try XCTUnwrap(backend.picker)
+    XCTAssertEqual(picker.selected(), 0)
+    picker.select(1)
+    XCTAssertEqual(selection, 1)
+  }
+
 }

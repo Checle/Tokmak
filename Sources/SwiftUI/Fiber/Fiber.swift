@@ -27,6 +27,7 @@ public class FiberNode {
   /// Retained StateBox<T> instances keyed by their source declaration.
   public var stateSlots: [StateKey: UnsafeMutableRawPointer] = [:]
   public var scrollTargetIDs: [TokmakIdentityKey] = []
+  var navigationPath: [_ViewContent] = []
 
   var appear: (() -> Void)?
   var disappear: (() -> Void)?

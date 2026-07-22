@@ -63,16 +63,33 @@ private final class HTMLBackend: _ViewBackend {
     switch element {
     case .body, .native, .vStack, .hStack, .inlineFlow, .zStack, .tabView,
          .tabItem, .spacer, .divider, .image, .textField, .textEditor, .list,
-         .navigationStack, .navigationLink, .scrollView, .contentUnavailable,
+         .navigationStack, .scrollView, .contentUnavailable,
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
-         .orientation, .cover, .identity, .appearance, .trueContent, .falseContent:
+         .orientation, .cover, .identity, .appearance, .trueContent, .falseContent,
+         .navigationBar, .toolbarItem:
       break
     case let .text(text):
       output += "<span>\(escape(_TextProxy(text).rawText))</span>"
     case let .button(action):
       let id = renderer.register(action: action)
       output += "<button data-tokmak-action=\"\(id)\">"
+    case let .navigationLink(action):
+      let id = renderer.register(action: action)
+      output += "<button data-tokmak-action=\"\(id)\">"
+    case let .navigationBack(action):
+      let id = renderer.register(action: action)
+      output += "<button data-tokmak-action=\"\(id)\">&lt; Back</button>"
+    case let .picker(picker):
+      let id = renderer.registerText { value in
+        if let index = Int(value) { picker.select(index) }
+      }
+      output += "<select data-tokmak-text-action=\"\(id)\">"
+      for index in picker.titles.indices {
+        let selected = index == picker.selected() ? " selected" : ""
+        output += "<option value=\"\(index)\"\(selected)>\(escape(picker.titles[index]))</option>"
+      }
+      output += "</select>"
     case let .sheet(dismiss):
       let id = renderer.register(action: dismiss)
       output += "<div class=\"tokmak-sheet-overlay\"><div class=\"tokmak-sheet\" role=\"dialog\" aria-modal=\"true\"><button class=\"tokmak-sheet-dismiss\" aria-label=\"Dismiss\" data-tokmak-action=\"\(id)\">Dismiss</button><div class=\"tokmak-sheet-content\">"
@@ -82,7 +99,7 @@ private final class HTMLBackend: _ViewBackend {
 
   func end(_ element: _ViewElement, _ fiber: FiberNode) {
     switch element {
-    case .button:
+    case .button, .navigationLink:
       output += "</button>"
     case .sheet:
       output += "</div></div></div>"
