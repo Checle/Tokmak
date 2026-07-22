@@ -141,6 +141,31 @@ public struct State<Value>: DynamicProperty {
   }
 }
 
+/// Storage that must be bound to the fiber before a body runs.
+protocol _TokmakLinkableStorage {
+  func _linkToActiveContext()
+}
+
+extension State: _TokmakLinkableStorage {
+  func _linkToActiveContext() { linkFromActiveContext() }
+}
+
+/// Bind every `DynamicProperty` of `view` to the active fiber before evaluating
+/// its body, the way SwiftUI updates dynamic properties ahead of `body`.
+///
+/// Linking lazily on first *read* is not enough: a `@State` read only inside a
+/// branch that has not been taken yet never gets storage, and a write to it from
+/// a callback (where no state context is active) is then silently dropped —
+/// the value reappears as its initial value once the branch finally renders.
+public func _tokmakLinkDynamicProperties<V>(of view: V) {
+  #if !hasFeature(Embedded)
+  // Embedded Swift has no reflection; there the lazy first-read link stands.
+  for child in Mirror(reflecting: view).children {
+    (child.value as? _TokmakLinkableStorage)?._linkToActiveContext()
+  }
+  #endif
+}
+
 public extension State where Value: ExpressibleByNilLiteral {
   @inlinable
   init() { self.init(wrappedValue: nil) }

@@ -32,10 +32,10 @@ public struct _ViewContent {
 
   public init<V: View>(_ view: V) {
     visitContent = { $0.visit(view) }
-    if let provider = view as? _TokmakToolbarProvider {
+    if let items = (view as? _TokmakToolbarProvider)?.tokmakToolbarItems {
       visitNavigationContent = {
-        $0.navigationBar(provider.tokmakToolbarItems)
-        provider.tokmakToolbarContent.visit(&$0)
+        $0.navigationBar(items)
+        $0.visit(view)
       }
     } else {
       visitNavigationContent = visitContent
@@ -52,8 +52,7 @@ public struct _ViewContent {
 }
 
 protocol _TokmakToolbarProvider {
-  var tokmakToolbarContent: _ViewContent { get }
-  var tokmakToolbarItems: _ViewContent { get }
+  var tokmakToolbarItems: _ViewContent? { get }
 }
 
 public struct _NativeElement {
@@ -224,6 +223,10 @@ public struct _ViewContext {
     if state.3 {
       var context = self
       withStateContext(fiber: currentFiber, redraw: redraw) {
+        // Bind every dynamic property first: state read only inside a branch
+        // that is not taken this pass must still have storage, or writes to it
+        // from callbacks are lost.
+        _tokmakLinkDynamicProperties(of: view)
         context.visit(view.body)
       }
       self = context
