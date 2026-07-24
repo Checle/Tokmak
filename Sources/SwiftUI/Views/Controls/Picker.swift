@@ -32,6 +32,10 @@ public extension Text {
 public struct Picker<Label: View, SelectionValue: Hashable>: _PrimitiveView {
   let element: _PickerElement
 
+  init(element: _PickerElement) {
+    self.element = element
+  }
+
   public init(
     selection: Binding<SelectionValue>,
     @ViewBuilder content: () -> _TupleView2<_PickerOption<SelectionValue>, _PickerOption<SelectionValue>>,
@@ -60,5 +64,19 @@ public extension Picker where Label == Text {
     @ViewBuilder content: () -> _TupleView2<_PickerOption<SelectionValue>, _PickerOption<SelectionValue>>
   ) {
     self.init(selection: selection, content: content) { Text(title) }
+  }
+}
+
+public extension Picker where Label == Text, SelectionValue == String {
+  /// Choose among an arbitrary number of string options — a dropdown of however
+  /// many candidates there are, past the two-option builder form.
+  init<S: StringProtocol>(_ title: S, selection: Binding<String>, options: [String]) {
+    self.init(element: _PickerElement(
+      titles: options,
+      selected: { options.firstIndex(of: selection.wrappedValue) ?? 0 },
+      select: { index in
+        if options.indices.contains(index) { selection.wrappedValue = options[index] }
+      }
+    ))
   }
 }
