@@ -13,20 +13,37 @@
 // limitations under the License.
 
 
+/// The active-tab selection, addressed by tab index (0-based, in declaration
+/// order), read and written by the presentation.
+public struct _TabSelection {
+  public let get: () -> Int
+  public let set: (Int) -> Void
+}
+
 public struct TabView<Content: View>: View {
   public let content: Content
+  let selection: _TabSelection?
 
   public init(@ViewBuilder content: () -> Content) {
     self.content = content()
+    selection = nil
+  }
+
+  /// Drive the active tab from `selection` (the tab index), and write it back
+  /// when the user switches — SwiftUI's `TabView(selection:)`.
+  public init(selection: Binding<Int>, @ViewBuilder content: () -> Content) {
+    self.content = content()
+    self.selection = _TabSelection(
+      get: { selection.wrappedValue },
+      set: { selection.wrappedValue = $0 }
+    )
   }
 
   public var body: Content { content }
 
   public func _makeView(_ context: inout _ViewContext) {
-    context.tabView(content)
+    context.tabView(content, selection: selection)
   }
-
-
 }
 
 

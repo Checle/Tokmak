@@ -91,7 +91,7 @@ public enum _ViewElement {
   case hStack(VerticalAlignment, CGFloat?)
   case inlineFlow(CGFloat, CGFloat)
   case zStack
-  case tabView
+  case tabView(_TabSelection?)
   case tabItem(String)
   case button(() -> Void)
   case spacer(CGFloat?)
@@ -100,6 +100,7 @@ public enum _ViewElement {
   case textField(TextField)
   case textEditor(TextEditor)
   case picker(_PickerElement)
+  case slider(_SliderElement)
   case list
   case navigationStack
   case navigationLink(() -> Void)
@@ -165,6 +166,7 @@ public enum _ViewElement {
     case .falseContent: 36
     case .navigationBar: 37
     case .toolbarItem: 38
+    case .slider: 39
     }
   }
 }
@@ -274,8 +276,8 @@ public struct _ViewContext {
     container(.zStack, content: content)
   }
 
-  public mutating func tabView<Content: View>(_ content: Content) {
-    container(.tabView, content: content)
+  public mutating func tabView<Content: View>(_ content: Content, selection: _TabSelection? = nil) {
+    container(.tabView(selection), content: content)
   }
 
   public mutating func tabItem<Content: View>(_ title: String, content: Content) {
@@ -288,6 +290,8 @@ public struct _ViewContext {
   public mutating func textField(_ view: TextField) { leaf(.textField(view)) }
   public mutating func textEditor(_ view: TextEditor) { leaf(.textEditor(view)) }
   public mutating func picker(_ picker: _PickerElement) { leaf(.picker(picker)) }
+
+  public mutating func slider(_ slider: _SliderElement) { leaf(.slider(slider)) }
 
   public mutating func list<Content: View>(_ content: Content) {
     container(.list, content: content)
