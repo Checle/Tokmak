@@ -92,4 +92,15 @@ final class HTMLRendererTests: XCTestCase {
     XCTAssertTrue(returned?.contains("Open") == true)
     XCTAssertFalse(returned?.contains("Back") == true)
   }
+
+  func testSliderUpdatesBinding() {
+    struct SliderHost: View {
+      @State var value = 0.25
+      var body: some View { Slider(value: $value) }
+    }
+
+    let renderer = HTMLRenderer()
+    XCTAssertTrue(renderer.render(SliderHost()).contains("value=\"250\""))
+    XCTAssertTrue(renderer.performText(action: 0, value: "750")?.contains("value=\"750\"") == true)
+  }
 }

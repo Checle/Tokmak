@@ -58,9 +58,15 @@ public extension View {
     self
   }
 
+#if hasFeature(Embedded)
+  func toolbar<Items: View>(@ViewBuilder content: () -> Items) -> _ToolbarView<Self, Items> {
+    _ToolbarView(content: self, items: content())
+  }
+#else
   func toolbar<Items: View>(@ViewBuilder content: () -> Items) -> some View {
     _ToolbarView(content: self, items: content())
   }
+#endif
 }
 
 public struct ToolbarItemPlacement: Equatable {
@@ -95,14 +101,14 @@ public struct ToolbarItem<Content: View>: View {
   }
 }
 
-struct _ToolbarView<Content: View, Items: View>: View, _TokmakToolbarProvider {
+public struct _ToolbarView<Content: View, Items: View>: View {
   let content: Content
   let items: Items
 
-  var body: Content { content }
-  var tokmakToolbarItems: _ViewContent? { _ViewContent(items) }
+  public var body: Content { content }
 
-  func _makeView(_ context: inout _ViewContext) {
+  public func _makeView(_ context: inout _ViewContext) {
+    context.navigationBar(_ViewContent(items))
     context.visit(content)
   }
 }

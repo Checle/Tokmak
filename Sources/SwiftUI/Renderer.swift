@@ -28,31 +28,14 @@ public protocol Renderer: AnyObject {
 
 public struct _ViewContent {
   private let visitContent: (inout _ViewContext) -> Void
-  private let visitNavigationContent: (inout _ViewContext) -> Void
 
   public init<V: View>(_ view: V) {
     visitContent = { $0.visit(view) }
-    if let items = (view as? _TokmakToolbarProvider)?.tokmakToolbarItems {
-      visitNavigationContent = {
-        $0.navigationBar(items)
-        $0.visit(view)
-      }
-    } else {
-      visitNavigationContent = visitContent
-    }
   }
 
   public func visit(_ context: inout _ViewContext) {
     visitContent(&context)
   }
-
-  func visitNavigation(_ context: inout _ViewContext) {
-    visitNavigationContent(&context)
-  }
-}
-
-protocol _TokmakToolbarProvider {
-  var tokmakToolbarItems: _ViewContent? { get }
 }
 
 public struct _NativeElement {
@@ -309,9 +292,9 @@ public struct _ViewContext {
           _ = fiber.navigationPath.popLast()
           redraw()
         })
-        destination.visitNavigation(&self)
+        destination.visit(&self)
       } else {
-        _ViewContent(content).visitNavigation(&self)
+        _ViewContent(content).visit(&self)
       }
       navigationFiber = previousNavigationFiber
     }

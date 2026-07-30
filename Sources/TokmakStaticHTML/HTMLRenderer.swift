@@ -90,6 +90,12 @@ private final class HTMLBackend: _ViewBackend {
         output += "<option value=\"\(index)\"\(selected)>\(escape(picker.titles[index]))</option>"
       }
       output += "</select>"
+    case let .slider(slider):
+      let id = renderer.registerText { value in
+        if let value = Double(value) { slider.setValue(value / 1000) }
+      }
+      let value = Int((max(0, min(1, slider.value())) * 1000).rounded())
+      output += "<input type=\"range\" min=\"0\" max=\"1000\" value=\"\(value)\" data-tokmak-text-action=\"\(id)\">"
     case let .sheet(dismiss):
       let id = renderer.register(action: dismiss)
       output += "<div class=\"tokmak-sheet-overlay\"><div class=\"tokmak-sheet\" role=\"dialog\" aria-modal=\"true\"><button class=\"tokmak-sheet-dismiss\" aria-label=\"Dismiss\" data-tokmak-action=\"\(id)\">Dismiss</button><div class=\"tokmak-sheet-content\">"
