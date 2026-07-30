@@ -100,8 +100,7 @@ struct _ToolbarView<Content: View, Items: View>: View, _TokmakToolbarProvider {
   let items: Items
 
   var body: Content { content }
-  var tokmakToolbarContent: _ViewContent { _ViewContent(content) }
-  var tokmakToolbarItems: _ViewContent { _ViewContent(items) }
+  var tokmakToolbarItems: _ViewContent? { _ViewContent(items) }
 
   func _makeView(_ context: inout _ViewContext) {
     context.visit(content)

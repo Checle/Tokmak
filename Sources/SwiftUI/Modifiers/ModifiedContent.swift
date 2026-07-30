@@ -100,6 +100,12 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
 
 }
 
+extension ModifiedContent: _TokmakToolbarProvider where Content: View, Modifier: ViewModifier {
+  var tokmakToolbarItems: _ViewContent? {
+    (content as? _TokmakToolbarProvider)?.tokmakToolbarItems
+  }
+}
+
 public struct _AppearanceActionModifier: ViewModifier {
   public let appear: (() -> Void)?
   public let disappear: (() -> Void)?
