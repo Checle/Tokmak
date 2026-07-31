@@ -62,7 +62,7 @@ private final class HTMLBackend: _ViewBackend {
   func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool {
     switch element {
     case .body, .native, .vStack, .hStack, .inlineFlow, .zStack, .tabView,
-         .tabItem, .spacer, .divider, .image, .textField, .textEditor, .list,
+         .tabItem, .spacer, .divider, .image, .textEditor, .list,
          .navigationStack, .scrollView, .contentUnavailable,
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
@@ -71,6 +71,9 @@ private final class HTMLBackend: _ViewBackend {
       break
     case let .text(text):
       output += "<span>\(escape(_TextProxy(text).rawText))</span>"
+    case let .textField(field):
+      let id = renderer.registerText { field.text.wrappedValue = $0 }
+      output += "<input type=\"text\" placeholder=\"\(escape(field.title))\" value=\"\(escape(field.text.wrappedValue))\" data-tokmak-text-action=\"\(id)\">"
     case let .button(action):
       let id = renderer.register(action: action)
       output += "<button data-tokmak-action=\"\(id)\">"

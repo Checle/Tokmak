@@ -58,15 +58,10 @@ public extension View {
     self
   }
 
-#if hasFeature(Embedded)
-  func toolbar<Items: View>(@ViewBuilder content: () -> Items) -> _ToolbarView<Self, Items> {
-    _ToolbarView(content: self, items: content())
-  }
-#else
+  @_alwaysEmitIntoClient
   func toolbar<Items: View>(@ViewBuilder content: () -> Items) -> some View {
     _ToolbarView(content: self, items: content())
   }
-#endif
 }
 
 public struct ToolbarItemPlacement: Equatable {
@@ -101,13 +96,22 @@ public struct ToolbarItem<Content: View>: View {
   }
 }
 
-public struct _ToolbarView<Content: View, Items: View>: View {
-  let content: Content
-  let items: Items
+@usableFromInline
+struct _ToolbarView<Content: View, Items: View>: View {
+  @usableFromInline let content: Content
+  @usableFromInline let items: Items
 
-  public var body: Content { content }
+  @usableFromInline
+  init(content: Content, items: Items) {
+    self.content = content
+    self.items = items
+  }
 
-  public func _makeView(_ context: inout _ViewContext) {
+  @usableFromInline
+  var body: Content { content }
+
+  @usableFromInline
+  func _makeView(_ context: inout _ViewContext) {
     context.navigationBar(_ViewContent(items))
     context.visit(content)
   }

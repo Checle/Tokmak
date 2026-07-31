@@ -103,4 +103,15 @@ final class HTMLRendererTests: XCTestCase {
     XCTAssertTrue(renderer.render(SliderHost()).contains("value=\"250\""))
     XCTAssertTrue(renderer.performText(action: 0, value: "750")?.contains("value=\"750\"") == true)
   }
+
+  func testTextFieldUpdatesBinding() {
+    struct FieldHost: View {
+      @State var value = "Initial"
+      var body: some View { TextField("Name", text: $value) }
+    }
+
+    let renderer = HTMLRenderer()
+    XCTAssertTrue(renderer.render(FieldHost()).contains("value=\"Initial\""))
+    XCTAssertTrue(renderer.performText(action: 0, value: "Typed")?.contains("value=\"Typed\"") == true)
+  }
 }
