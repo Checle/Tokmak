@@ -18,7 +18,7 @@
 
 public typealias CGFloat = Double
 
-public struct CGPoint: Equatable {
+public struct CGPoint: Equatable, Sendable {
   public var x: CGFloat
   public var y: CGFloat
   public init(x: CGFloat, y: CGFloat) {
@@ -28,7 +28,7 @@ public struct CGPoint: Equatable {
   public static let zero = CGPoint(x: 0, y: 0)
 }
 
-public struct CGSize: Equatable {
+public struct CGSize: Equatable, Sendable {
   public var width: CGFloat
   public var height: CGFloat
   public init(width: CGFloat, height: CGFloat) {
@@ -38,7 +38,7 @@ public struct CGSize: Equatable {
   public static let zero = CGSize(width: 0, height: 0)
 }
 
-public struct CGRect: Equatable {
+public struct CGRect: Equatable, Sendable {
   public var origin: CGPoint
   public var size: CGSize
   public init(origin: CGPoint, size: CGSize) {

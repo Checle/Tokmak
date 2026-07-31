@@ -1,6 +1,6 @@
 import SwiftUI
 
-public final class HTMLRenderer {
+@MainActor public final class HTMLRenderer {
   private var rootFiber = FiberNode()
   private var actions: [() -> Void] = []
   private var textActions: [(String) -> Void] = []
@@ -50,7 +50,7 @@ public final class HTMLRenderer {
   }
 }
 
-private final class HTMLBackend: _ViewBackend {
+@MainActor private final class HTMLBackend: _ViewBackend {
   let renderer: HTMLRenderer
   var output = ""
   var redraw: () -> Void { renderer.requestRedraw }
@@ -61,13 +61,15 @@ private final class HTMLBackend: _ViewBackend {
 
   func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool {
     switch element {
+    // Static HTML carries no key handling, so `.keyPress` joins the elements
+    // that contribute no markup of their own.
     case .body, .native, .vStack, .hStack, .inlineFlow, .zStack, .tabView,
          .tabItem, .spacer, .divider, .image, .textEditor, .list,
          .navigationStack, .scrollView, .contentUnavailable,
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
          .orientation, .cover, .identity, .appearance, .trueContent, .falseContent,
-         .navigationBar, .toolbarItem:
+         .navigationBar, .toolbarItem, .keyPress:
       break
     case let .text(text):
       output += "<span>\(escape(_TextProxy(text).rawText))</span>"

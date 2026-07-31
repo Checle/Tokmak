@@ -31,7 +31,7 @@ public struct ScrollViewReader<Content: View>: View {
 }
 #else
 public struct ScrollViewProxy {
-  public static var scrollHandler: ((AnyHashable) -> Void)?
+  nonisolated(unsafe) public static var scrollHandler: ((AnyHashable) -> Void)?
 
   public func scrollTo<ID>(_ id: ID) where ID: Hashable {
     Self.scrollHandler?(id)

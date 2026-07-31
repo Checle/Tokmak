@@ -23,7 +23,7 @@ public struct ModifiedContent<Content, Modifier>: ModifiedContentProtocol {
   public private(set) var content: Content
   public private(set) var modifier: Modifier
 
-  public init(content: Content, modifier: Modifier) {
+  nonisolated public init(content: Content, modifier: Modifier) {
     self.content = content
     self.modifier = modifier
   }
@@ -43,6 +43,10 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
   public var children: [AnyView] {
     [AnyView(content)]
   }
+
+  /// A modifier styles its content without renaming it, so a labelled tab keeps
+  /// its title through `.font`, `.padding`, and the rest.
+  public var _tokmakTitle: String? { content._tokmakTitle }
 
   public func _makeView(_ context: inout _ViewContext) {
     #if hasFeature(Embedded)
@@ -70,6 +74,8 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
       context.foregroundStyle(modifier.color, content: content)
     } else if let modifier = modifier as? _MultilineTextAlignmentLayout {
       context.multilineTextAlignment(modifier.alignment, content: content)
+    } else if let modifier = modifier as? _KeyPressModifier {
+      context.keyPress(modifier.action, content: content)
     } else if let modifier = modifier as? _PreviewInterfaceOrientationLayout {
       context.orientation(modifier.value, content: content)
     } else if let modifier = modifier as? _ClipShapeLayout<Circle> {
@@ -98,6 +104,119 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
     #endif
   }
 
+}
+
+public struct KeyEquivalent: Hashable, Sendable,
+  ExpressibleByExtendedGraphemeClusterLiteral, ExpressibleByUnicodeScalarLiteral
+{
+  public let character: Character
+
+  public init(_ character: Character) {
+    self.character = character
+  }
+
+  public init(extendedGraphemeClusterLiteral value: Character) {
+    self.init(value)
+  }
+
+  public init(unicodeScalarLiteral value: Character) {
+    self.init(value)
+  }
+
+  public static let upArrow: Self = "\u{F700}"
+  public static let downArrow: Self = "\u{F701}"
+  public static let leftArrow: Self = "\u{F702}"
+  public static let rightArrow: Self = "\u{F703}"
+  public static let delete: Self = "\u{8}"
+  public static let deleteForward: Self = "\u{F728}"
+  public static let escape: Self = "\u{1B}"
+  public static let `return`: Self = "\r"
+  public static let space: Self = " "
+  public static let tab: Self = "\t"
+}
+
+public struct EventModifiers: OptionSet, Sendable {
+  public let rawValue: Int
+  public init(rawValue: Int) { self.rawValue = rawValue }
+}
+
+public struct KeyPress: Sendable {
+  public struct Phases: OptionSet, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let down = Self(rawValue: 1)
+    public static let up = Self(rawValue: 2)
+    public static let `repeat` = Self(rawValue: 4)
+    public static let all: Self = [.down, .up, .repeat]
+  }
+
+  public enum Result: Hashable, Sendable {
+    case handled
+    case ignored
+  }
+
+  public let key: KeyEquivalent
+  public let modifiers: EventModifiers
+  public let characters: String
+  public let phase: Phases
+
+  fileprivate init(_ raw: UInt32) {
+    let value: UInt32
+    switch raw {
+    case 10: value = 13
+    case 17: value = 0xF700
+    case 18: value = 0xF701
+    case 19: value = 0xF703
+    case 20: value = 0xF702
+    default: value = raw
+    }
+    let scalar = UnicodeScalar(value) ?? "?"
+    key = KeyEquivalent(Character(String(scalar)))
+    modifiers = []
+    characters = raw >= 0x20 && raw < 0x7F ? String(scalar) : ""
+    phase = .down
+  }
+}
+
+private final class _KeyPressAction: @unchecked Sendable {
+  let call: (UInt32) -> Bool
+  init(_ call: @escaping (UInt32) -> Bool) { self.call = call }
+}
+
+public struct _KeyPressModifier: ViewModifier {
+  nonisolated private let storage: _KeyPressAction
+  var action: (UInt32) -> Bool { storage.call }
+
+  nonisolated init(action: @escaping (UInt32) -> Bool) {
+    storage = _KeyPressAction(action)
+  }
+
+  public func body(content: Content) -> some View {
+    _KeyPressView(content: content, action: action)
+  }
+}
+
+public struct _KeyPressView<Content: View>: View {
+  let content: Content
+  let action: (UInt32) -> Bool
+
+  public var body: Content { content }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.keyPress(action, content: content)
+  }
+}
+
+public extension View {
+  nonisolated func onKeyPress(
+    phases: KeyPress.Phases,
+    action: @escaping (KeyPress) -> KeyPress.Result
+  ) -> some View {
+    modifier(_KeyPressModifier {
+      guard phases.contains(.down) else { return false }
+      return action(KeyPress($0)) == .handled
+    })
+  }
 }
 
 public struct _AppearanceActionModifier: ViewModifier {

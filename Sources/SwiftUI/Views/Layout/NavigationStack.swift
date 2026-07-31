@@ -69,12 +69,12 @@ public struct ToolbarItemPlacement: Equatable {
 
   private init(_ value: UInt8) { self.value = value }
 
-  public static let automatic = Self(0)
-  public static let principal = Self(1)
-  public static let topBarLeading = Self(2)
-  public static let topBarTrailing = Self(3)
-  public static let cancellationAction = Self(4)
-  public static let confirmationAction = Self(5)
+  nonisolated(unsafe) public static let automatic = Self(0)
+  nonisolated(unsafe) public static let principal = Self(1)
+  nonisolated(unsafe) public static let topBarLeading = Self(2)
+  nonisolated(unsafe) public static let topBarTrailing = Self(3)
+  nonisolated(unsafe) public static let cancellationAction = Self(4)
+  nonisolated(unsafe) public static let confirmationAction = Self(5)
 }
 
 public struct ToolbarItem<Content: View>: View {

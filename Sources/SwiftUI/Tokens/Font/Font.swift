@@ -14,7 +14,7 @@
 // limitations under the License.
 
 
-public struct Font: Hashable {
+public struct Font: Hashable, @unchecked Sendable {
   let provider: AnyFontBox
 
   init(_ provider: AnyFontBox) {
@@ -26,15 +26,15 @@ public extension Font {
   struct Weight: Hashable {
     public let value: Int
 
-    public static let ultraLight: Self = .init(value: 100)
-    public static let thin: Self = .init(value: 200)
-    public static let light: Self = .init(value: 300)
-    public static let regular: Self = .init(value: 400)
-    public static let medium: Self = .init(value: 500)
-    public static let semibold: Self = .init(value: 600)
-    public static let bold: Self = .init(value: 700)
-    public static let heavy: Self = .init(value: 800)
-    public static let black: Self = .init(value: 900)
+    nonisolated(unsafe) public static let ultraLight: Self = .init(value: 100)
+    nonisolated(unsafe) public static let thin: Self = .init(value: 200)
+    nonisolated(unsafe) public static let light: Self = .init(value: 300)
+    nonisolated(unsafe) public static let regular: Self = .init(value: 400)
+    nonisolated(unsafe) public static let medium: Self = .init(value: 500)
+    nonisolated(unsafe) public static let semibold: Self = .init(value: 600)
+    nonisolated(unsafe) public static let bold: Self = .init(value: 700)
+    nonisolated(unsafe) public static let heavy: Self = .init(value: 800)
+    nonisolated(unsafe) public static let black: Self = .init(value: 900)
   }
 }
 

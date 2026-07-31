@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 /// The active-tab selection, addressed by tab index (0-based, in declaration
 /// order), read and written by the presentation.
 public struct _TabSelection {
@@ -46,9 +45,10 @@ public struct TabView<Content: View>: View {
   }
 }
 
-
-
-public struct _TabItemView<Content: View, Label: View>: View {
+/// The label survives only as the title it stands for, so it stays out of both
+/// the type and the initializer: carrying it would specialize this view once per
+/// label shape without ever storing one.
+public struct _TabItemView<Content: View>: View {
   public let content: Content
   public let title: String
 
@@ -57,78 +57,10 @@ public struct _TabItemView<Content: View, Label: View>: View {
   public func _makeView(_ context: inout _ViewContext) {
     context.tabItem(title, content: content)
   }
-
-  init(content: Content, label: Label) {
-    self.content = content
-    self.title = tokmakTabTitle(from: label)
-  }
 }
 
 public extension View {
   func tabItem<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
-    _TabItemView(content: self, label: label())
+    _TabItemView(content: self, title: label()._tokmakTitle ?? "")
   }
-}
-
-public protocol TokmakTabItem {
-  var tabTitle: String { get }
-  var tabContent: AnyView { get }
-}
-
-extension _TabItemView: TokmakTabItem {
-  public var tabTitle: String { title }
-  public var tabContent: AnyView { AnyView(content) }
-}
-
-public func tokmakTabChildren<Content: View>(from content: Content) -> [AnyView] {
-  #if hasFeature(Embedded)
-  return []
-  #else
-  if let parent = content as? ParentView {
-    return parent.children
-  }
-  return [AnyView(content)]
-  #endif
-}
-
-#if hasFeature(Embedded)
-public func tokmakTabTitle<V: View>(from view: V) -> String {
-  "Tab"
-}
-#else
-public func tokmakTabTitle(from view: Any) -> String {
-  if let text = view as? Text {
-    return _TextProxy(text).rawText
-  }
-  let mirror = Mirror(reflecting: view)
-  for child in mirror.children {
-    let title = tokmakTabTitle(from: child.value)
-    if title != "Tab" {
-      return title
-    }
-  }
-  return "Tab"
-}
-#endif
-
-public func tokmakTabTitle(from view: AnyView) -> String {
-  #if hasFeature(Embedded)
-  "Tab"
-  #else
-  if let tabItem = view.view as? TokmakTabItem {
-    return tabItem.tabTitle
-  }
-  return tokmakTabTitle(from: view.view)
-  #endif
-}
-
-public func tokmakTabContent(from view: AnyView) -> AnyView {
-  #if hasFeature(Embedded)
-  view
-  #else
-  if let tabItem = view.view as? TokmakTabItem {
-    return tabItem.tabContent
-  }
-  return view
-  #endif
 }

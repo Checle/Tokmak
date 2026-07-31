@@ -70,7 +70,7 @@ private struct StateContext {
   let redraw: () -> Void
 }
 
-private var activeStateContext: StateContext?
+nonisolated(unsafe) private var activeStateContext: StateContext?
 
 /// Makes property-wrapper storage available while a view's body is evaluated.
 public func withStateContext<Result>(
@@ -87,6 +87,7 @@ public func withStateContext<Result>(
   defer { activeStateContext = previous }
   #if canImport(Observation)
   if #available(macOS 14.0, iOS 17.0, *) {
+    nonisolated(unsafe) let redraw = redraw
     return withObservationTracking {
       body()
     } onChange: {

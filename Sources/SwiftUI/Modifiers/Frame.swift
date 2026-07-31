@@ -26,7 +26,7 @@ protocol _ButtonFrameSizedControl {}
 protocol _ShapeFrameSizedControl {}
 protocol _TextFrameSizedControl {}
 
-protocol _FrameSizedContent {
+@MainActor protocol _FrameSizedContent {
   var _frameSizedContent: AnyView { get }
 }
 
@@ -122,17 +122,17 @@ extension _FilledShape {
   public var tokmakFrameSizedTarget: TokmakFrameSizedTarget { .shape }
 }
 
-extension _ViewModifier_Content: _FrameSizedContent {
+@MainActor extension _ViewModifier_Content: _FrameSizedContent {
   var _frameSizedContent: AnyView { view }
   public var tokmakFrameSizedTarget: TokmakFrameSizedTarget { view.tokmakFrameSizedTarget }
 }
 
-extension ModifiedContent: _FrameSizedContent where Content: View, Modifier: ViewModifier {
+@MainActor extension ModifiedContent: _FrameSizedContent where Content: View, Modifier: ViewModifier {
   var _frameSizedContent: AnyView { AnyView(content) }
   public var tokmakFrameSizedTarget: TokmakFrameSizedTarget { content.tokmakFrameSizedTarget }
 }
 
-public func tokmakFrameSizedTarget<Content: View>(_ content: Content) -> TokmakFrameSizedTarget {
+@MainActor public func tokmakFrameSizedTarget<Content: View>(_ content: Content) -> TokmakFrameSizedTarget {
   #if hasFeature(Embedded)
   return content.tokmakFrameSizedTarget
   #else
@@ -156,7 +156,7 @@ public func tokmakFrameSizedTarget<Content: View>(_ content: Content) -> TokmakF
   #endif
 }
 
-private func tokmakAnyViewFrameSizedTarget(_ anyView: AnyView) -> TokmakFrameSizedTarget {
+@MainActor private func tokmakAnyViewFrameSizedTarget(_ anyView: AnyView) -> TokmakFrameSizedTarget {
   #if hasFeature(Embedded)
   .none
   #else

@@ -14,7 +14,7 @@
 
 /// The orientation of the interface from the user's perspective, declared
 /// through `previewInterfaceOrientation`.
-public struct InterfaceOrientation: CaseIterable, Identifiable, Equatable {
+public struct InterfaceOrientation: CaseIterable, Identifiable, Equatable, Sendable {
   public static let portrait = InterfaceOrientation("portrait")
   public static let portraitUpsideDown = InterfaceOrientation("portraitUpsideDown")
   public static let landscapeLeft = InterfaceOrientation("landscapeLeft")

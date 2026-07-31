@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-public protocol ViewModifier {
+@preconcurrency @MainActor public protocol ViewModifier {
   typealias Content = _ViewModifier_Content<Self>
   associatedtype Body: View
   func body(content: Content) -> Self.Body
@@ -42,7 +42,7 @@ public struct _ViewModifier_Content<Modifier>: View
 }
 
 public extension View {
-  func modifier<Modifier>(_ modifier: Modifier) -> ModifiedContent<Self, Modifier> {
+  nonisolated func modifier<Modifier>(_ modifier: Modifier) -> ModifiedContent<Self, Modifier> {
     .init(content: self, modifier: modifier)
   }
 }

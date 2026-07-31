@@ -63,9 +63,9 @@ public struct HorizontalAlignment: Equatable {
 }
 
 extension HorizontalAlignment {
-  public static let leading = Self(.leading)
-  public static let center = Self(.center)
-  public static let trailing = Self(.trailing)
+  nonisolated(unsafe) public static let leading = Self(.leading)
+  nonisolated(unsafe) public static let center = Self(.center)
+  nonisolated(unsafe) public static let trailing = Self(.trailing)
 }
 
 public struct VerticalAlignment: Equatable {
@@ -81,11 +81,11 @@ public struct VerticalAlignment: Equatable {
 }
 
 extension VerticalAlignment {
-  public static let top = Self(.top)
-  public static let center = Self(.center)
-  public static let bottom = Self(.bottom)
-  public static let firstTextBaseline = Self(.center)
-  public static let lastTextBaseline = Self(.bottom)
+  nonisolated(unsafe) public static let top = Self(.top)
+  nonisolated(unsafe) public static let center = Self(.center)
+  nonisolated(unsafe) public static let bottom = Self(.bottom)
+  nonisolated(unsafe) public static let firstTextBaseline = Self(.center)
+  nonisolated(unsafe) public static let lastTextBaseline = Self(.bottom)
 }
 
 public struct Alignment: Equatable {
@@ -100,15 +100,15 @@ public struct Alignment: Equatable {
     self.vertical = vertical
   }
 
-  public static let topLeading = Self(horizontal: .leading, vertical: .top)
-  public static let top = Self(horizontal: .center, vertical: .top)
-  public static let topTrailing = Self(horizontal: .trailing, vertical: .top)
-  public static let leading = Self(horizontal: .leading, vertical: .center)
-  public static let center = Self(horizontal: .center, vertical: .center)
-  public static let trailing = Self(horizontal: .trailing, vertical: .center)
-  public static let bottomLeading = Self(horizontal: .leading, vertical: .bottom)
-  public static let bottom = Self(horizontal: .center, vertical: .bottom)
-  public static let bottomTrailing = Self(horizontal: .trailing, vertical: .bottom)
+  nonisolated(unsafe) public static let topLeading = Self(horizontal: .leading, vertical: .top)
+  nonisolated(unsafe) public static let top = Self(horizontal: .center, vertical: .top)
+  nonisolated(unsafe) public static let topTrailing = Self(horizontal: .trailing, vertical: .top)
+  nonisolated(unsafe) public static let leading = Self(horizontal: .leading, vertical: .center)
+  nonisolated(unsafe) public static let center = Self(horizontal: .center, vertical: .center)
+  nonisolated(unsafe) public static let trailing = Self(horizontal: .trailing, vertical: .center)
+  nonisolated(unsafe) public static let bottomLeading = Self(horizontal: .leading, vertical: .bottom)
+  nonisolated(unsafe) public static let bottom = Self(horizontal: .center, vertical: .bottom)
+  nonisolated(unsafe) public static let bottomTrailing = Self(horizontal: .trailing, vertical: .bottom)
 }
 
 public struct ViewDimensions: Equatable {

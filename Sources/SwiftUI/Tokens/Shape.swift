@@ -42,7 +42,7 @@ public struct Capsule: Shape {
   public init() {}
 }
 
-public extension Shape {
+@MainActor public extension Shape {
   func fill(_ color: Color) -> _FilledShape<Self> {
     _FilledShape(shape: self, color: color)
   }

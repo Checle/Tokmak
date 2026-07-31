@@ -18,6 +18,6 @@
 /// create a `ViewModifier`.
 ///
 /// It can be applied to a `View` or `ViewModifier`.
-public protocol _EnvironmentModifier {
+@MainActor public protocol _EnvironmentModifier {
   func modifyEnvironment(_ values: inout EnvironmentValues)
 }

@@ -26,7 +26,7 @@ public enum Axis: Int8, CaseIterable {
       self.rawValue = rawValue
     }
 
-    public static let horizontal: Axis.Set = .init(rawValue: 1 << 0)
-    public static let vertical: Axis.Set = .init(rawValue: 1 << 1)
+    nonisolated(unsafe) public static let horizontal: Axis.Set = .init(rawValue: 1 << 0)
+    nonisolated(unsafe) public static let vertical: Axis.Set = .init(rawValue: 1 << 1)
   }
 }

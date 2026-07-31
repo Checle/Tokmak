@@ -31,7 +31,7 @@
 ///       .bold()
 ///       .italic()
 ///       .underline(true, color: .red)
-public struct Text: _PrimitiveView, Equatable {
+public struct Text: _PrimitiveView, @preconcurrency Equatable {
   let storage: _Storage
   let modifiers: [_Modifier]
   var environment = EnvironmentValues()
@@ -107,7 +107,7 @@ public struct Text: _PrimitiveView, Equatable {
     context.text(self)
   }
 
-
+  public var _tokmakTitle: String? { storage.rawText }
 }
 
 public extension Text._Storage {
@@ -124,7 +124,7 @@ public extension Text._Storage {
 }
 
 /// This is a helper type that works around absence of "package private" access control in Swift
-public struct _TextProxy {
+@MainActor public struct _TextProxy {
   public let subject: Text
 
   public init(_ subject: Text) {

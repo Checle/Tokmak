@@ -16,6 +16,24 @@
 //  Created by Max Desiatov on 07/04/2020.
 //
 
+#if hasFeature(Embedded)
+import _Concurrency
+
+/// Embedded Swift supports global actors but does not provide `MainActor`.
+@globalActor public actor MainActor {
+  public static let shared = MainActor()
+
+  public nonisolated static func assumeIsolated<T>(
+    _ operation: @MainActor () -> T,
+    file: StaticString = #fileID,
+    line: UInt = #line
+  ) -> T {
+    withoutActuallyEscaping(operation) {
+      unsafeBitCast($0, to: (() -> T).self)()
+    }
+  }
+}
+#endif
 
 /// A view that fully manages its own renderer-specific subtree.
 /// Tokmak treats it as a leaf — no body, no child reconciliation.
@@ -39,7 +57,7 @@ public extension NativeView {
   func _nativeUpdate(_ renderer: UnsafeMutableRawPointer, _ target: UnsafeMutableRawPointer) {}
 }
 
-public protocol View {
+@preconcurrency @MainActor public protocol View {
   associatedtype Body: View
 
   @ViewBuilder
@@ -51,6 +69,11 @@ public protocol View {
   var reconciliationIdentity: TokmakIdentityKey? { get }
 
   var tokmakFrameSizedTarget: TokmakFrameSizedTarget { get }
+
+  /// The text this view stands for when a container has to label it — the tab
+  /// bar naming a `tabItem`, for instance. A witness rather than reflection, so
+  /// every renderer resolves it the same way and Embedded resolves it at all.
+  var _tokmakTitle: String? { get }
 }
 
 public extension View {
@@ -60,6 +83,10 @@ public extension View {
 
   var reconciliationIdentity: TokmakIdentityKey? { nil }
   var tokmakFrameSizedTarget: TokmakFrameSizedTarget { .none }
+
+  /// Most views carry no title of their own; the ones that do (`Text`, and the
+  /// builder tuples that may contain one) override this.
+  var _tokmakTitle: String? { nil }
 }
 
 public extension Never {
@@ -88,12 +115,12 @@ public extension _PrimitiveView {
 public typealias PrimitiveView = _PrimitiveView
 
 /// A `View` type that renders with subviews, usually specified in the `Content` type argument
-public protocol ParentView {
+@MainActor public protocol ParentView {
   var children: [AnyView] { get }
 }
 
 /// A `View` type that is not rendered but "flattened", rendering all its children instead.
-protocol GroupView: ParentView {}
+@MainActor protocol GroupView: ParentView {}
 
 /// Calls `fatalError` with an explanation that a given `type` is a primitive `View`
 public func neverBody(_ type: String) -> Never {

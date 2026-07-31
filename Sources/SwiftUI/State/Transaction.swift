@@ -15,7 +15,7 @@
 
 public struct Transaction {
   @_spi(Tokmak)
-  public static var _active: Transaction?
+  nonisolated(unsafe) public static var _active: Transaction?
 
   public init() {}
   

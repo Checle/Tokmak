@@ -26,7 +26,7 @@ public protocol Renderer: AnyObject {
   func render<V: View>(_ view: V)
 }
 
-public struct _ViewContent {
+@MainActor public struct _ViewContent {
   private let visitContent: (inout _ViewContext) -> Void
 
   public init<V: View>(_ view: V) {
@@ -38,7 +38,7 @@ public struct _ViewContent {
   }
 }
 
-public struct _NativeElement {
+@MainActor public struct _NativeElement {
   private let makeTarget: (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> UnsafeMutableRawPointer
   private let updateTarget: (UnsafeMutableRawPointer, UnsafeMutableRawPointer) -> Void
 
@@ -107,6 +107,7 @@ public enum _ViewElement {
   case falseContent
   case navigationBar
   case toolbarItem(ToolbarItemPlacement)
+  case keyPress((UInt32) -> Bool)
 
   var kind: UInt8 {
     switch self {
@@ -150,18 +151,19 @@ public enum _ViewElement {
     case .navigationBar: 37
     case .toolbarItem: 38
     case .slider: 39
+    case .keyPress: 40
     }
   }
 }
 
-public protocol _ViewBackend: AnyObject {
+@MainActor public protocol _ViewBackend: AnyObject {
   var redraw: () -> Void { get }
   func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool
   func end(_ element: _ViewElement, _ fiber: FiberNode)
   func remove(_ fibers: [FiberNode])
 }
 
-public struct _ViewContext {
+@MainActor public struct _ViewContext {
   private let backend: any _ViewBackend
   private var currentFiber: FiberNode
   private var childIndex = 0
@@ -386,6 +388,13 @@ public struct _ViewContext {
     content: Content
   ) {
     container(.multilineTextAlignment(alignment), content: content)
+  }
+
+  public mutating func keyPress<Content: View>(
+    _ action: @escaping (UInt32) -> Bool,
+    content: Content
+  ) {
+    container(.keyPress(action), content: content)
   }
 
   public mutating func orientation<Content: View>(

@@ -19,13 +19,18 @@
 /// A type-erased view.
 #if hasFeature(Embedded)
 public struct AnyView: _PrimitiveView {
-  public init<V>(_ view: V) where V: View {}
+  private let makeView: (inout _ViewContext) -> Void
 
-  public func _makeView(_ context: inout _ViewContext) {}
+  public init<V>(_ view: V) where V: View {
+    makeView = { $0.visit(view) }
+  }
 
+  public func _makeView(_ context: inout _ViewContext) {
+    makeView(&context)
+  }
 }
 
-public func mapAnyView<T, V>(_ anyView: AnyView, transform: (V) -> T) -> T? {
+@MainActor public func mapAnyView<T, V>(_ anyView: AnyView, transform: (V) -> T) -> T? {
   nil
 }
 
@@ -34,7 +39,7 @@ extension AnyView: ParentView {
   public var children: [AnyView] { [] }
 }
 
-public struct _AnyViewProxy {
+@MainActor public struct _AnyViewProxy {
   public var subject: AnyView
 
   public init(_ subject: AnyView) { self.subject = subject }
@@ -66,7 +71,7 @@ public struct AnyView: _PrimitiveView {
 
 }
 
-public func mapAnyView<T, V>(_ anyView: AnyView, transform: (V) -> T) -> T? {
+@MainActor public func mapAnyView<T, V>(_ anyView: AnyView, transform: (V) -> T) -> T? {
   guard let view = anyView.view as? V else { return nil }
 
   return transform(view)
@@ -79,7 +84,7 @@ extension AnyView: ParentView {
   }
 }
 
-public struct _AnyViewProxy {
+@MainActor public struct _AnyViewProxy {
   public var subject: AnyView
 
   public init(_ subject: AnyView) { self.subject = subject }

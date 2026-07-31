@@ -16,7 +16,7 @@
 //  Created by Carson Katri on 7/16/20.
 //
 
-public protocol Scene {
+@preconcurrency @MainActor public protocol Scene {
   associatedtype Body: Scene
 
   var body: Self.Body { get }
@@ -31,17 +31,17 @@ public extension Scene {
 
 }
 
-protocol TitledScene {
+@MainActor protocol TitledScene {
   var title: Text? { get }
 }
 
-protocol ParentScene {
+@MainActor protocol ParentScene {
   var children: [_AnyScene] { get }
 }
 
-protocol GroupScene: ParentScene {}
+@MainActor protocol GroupScene: ParentScene {}
 
-public protocol SceneDeferredToRenderer {
+@MainActor public protocol SceneDeferredToRenderer {
   var deferredBody: AnyView { get }
 }
 

@@ -82,7 +82,7 @@ extension Optional: AnyOptional {
 }
 
 @resultBuilder
-public enum ViewBuilder {
+@MainActor public enum ViewBuilder {
   public static func buildBlock() -> EmptyView { EmptyView() }
 
   public static func buildBlock<Content>(

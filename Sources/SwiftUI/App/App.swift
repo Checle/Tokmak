@@ -17,12 +17,12 @@
 //
 
 /// Provides the ability to set the title of the Scene.
-public protocol _TitledApp {
+@preconcurrency @MainActor public protocol _TitledApp {
   static func _setTitle(_ title: String)
 }
 
 /// The renderer is responsible for implementing certain functionality.
-public protocol App: _TitledApp {
+@preconcurrency @MainActor public protocol App: _TitledApp {
   associatedtype Body: Scene
   var body: Body { get }
 

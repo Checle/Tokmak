@@ -23,14 +23,14 @@ public enum Edge: Int8, CaseIterable {
       self.rawValue = rawValue
     }
 
-    public static let top: Edge.Set = .init(rawValue: 1 << 0)
-    public static let leading: Edge.Set = .init(rawValue: 1 << 1)
-    public static let bottom: Edge.Set = .init(rawValue: 1 << 2)
-    public static let trailing: Edge.Set = .init(rawValue: 1 << 3)
+    nonisolated(unsafe) public static let top: Edge.Set = .init(rawValue: 1 << 0)
+    nonisolated(unsafe) public static let leading: Edge.Set = .init(rawValue: 1 << 1)
+    nonisolated(unsafe) public static let bottom: Edge.Set = .init(rawValue: 1 << 2)
+    nonisolated(unsafe) public static let trailing: Edge.Set = .init(rawValue: 1 << 3)
 
-    public static let all: Edge.Set = Edge.Set(rawValue: top.rawValue | leading.rawValue | bottom.rawValue | trailing.rawValue)
-    public static let horizontal: Edge.Set = Edge.Set(rawValue: leading.rawValue | trailing.rawValue)
-    public static let vertical: Edge.Set = Edge.Set(rawValue: top.rawValue | bottom.rawValue)
+    nonisolated(unsafe) public static let all: Edge.Set = Edge.Set(rawValue: top.rawValue | leading.rawValue | bottom.rawValue | trailing.rawValue)
+    nonisolated(unsafe) public static let horizontal: Edge.Set = Edge.Set(rawValue: leading.rawValue | trailing.rawValue)
+    nonisolated(unsafe) public static let vertical: Edge.Set = Edge.Set(rawValue: top.rawValue | bottom.rawValue)
 
     public init(_ e: Edge) {
       switch e {
