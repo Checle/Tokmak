@@ -44,10 +44,6 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
     [AnyView(content)]
   }
 
-  /// A modifier styles its content without renaming it, so a labelled tab keeps
-  /// its title through `.font`, `.padding`, and the rest.
-  public var _tokmakTitle: String? { content._tokmakTitle }
-
   public func _makeView(_ context: inout _ViewContext) {
     #if hasFeature(Embedded)
     if let modifier = modifier as? _AppearanceActionModifier {

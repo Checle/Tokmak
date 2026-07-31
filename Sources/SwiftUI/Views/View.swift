@@ -69,11 +69,6 @@ public extension NativeView {
   var reconciliationIdentity: TokmakIdentityKey? { get }
 
   var tokmakFrameSizedTarget: TokmakFrameSizedTarget { get }
-
-  /// The text this view stands for when a container has to label it — the tab
-  /// bar naming a `tabItem`, for instance. A witness rather than reflection, so
-  /// every renderer resolves it the same way and Embedded resolves it at all.
-  var _tokmakTitle: String? { get }
 }
 
 public extension View {
@@ -83,10 +78,6 @@ public extension View {
 
   var reconciliationIdentity: TokmakIdentityKey? { nil }
   var tokmakFrameSizedTarget: TokmakFrameSizedTarget { .none }
-
-  /// Most views carry no title of their own; the ones that do (`Text`, and the
-  /// builder tuples that may contain one) override this.
-  var _tokmakTitle: String? { nil }
 }
 
 public extension Never {

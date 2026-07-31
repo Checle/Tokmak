@@ -69,7 +69,7 @@ import SwiftUI
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
          .orientation, .cover, .identity, .appearance, .trueContent, .falseContent,
-         .navigationBar, .toolbarItem, .keyPress:
+         .navigationBar, .toolbarItem, .keyPress, .tabLabel, .tabBar:
       break
     case let .text(text):
       output += "<span>\(escape(_TextProxy(text).rawText))</span>"

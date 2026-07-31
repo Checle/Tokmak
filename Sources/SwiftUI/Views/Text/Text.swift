@@ -107,7 +107,6 @@ public struct Text: _PrimitiveView, @preconcurrency Equatable {
     context.text(self)
   }
 
-  public var _tokmakTitle: String? { storage.rawText }
 }
 
 public extension Text._Storage {

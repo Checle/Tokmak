@@ -75,7 +75,13 @@ public enum _ViewElement {
   case inlineFlow(CGFloat, CGFloat)
   case zStack
   case tabView(_TabSelection?)
-  case tabItem(String)
+  /// A tab's page.
+  case tabItem
+  /// The bar of labels, emitted after every page so it is never painted over.
+  case tabBar
+  /// One tab's label, as the view the caller wrote. It is rendered rather than
+  /// reduced to a title, so an icon beside a name survives.
+  case tabLabel
   case button(() -> Void)
   case spacer(CGFloat?)
   case divider
@@ -109,7 +115,9 @@ public enum _ViewElement {
   case toolbarItem(ToolbarItemPlacement)
   case keyPress((UInt32) -> Bool)
 
-  var kind: UInt8 {
+  /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
+  /// element in a tree it has already built.
+  public var kind: UInt8 {
     switch self {
     case .body: 0
     case .native: 1
@@ -152,6 +160,8 @@ public enum _ViewElement {
     case .toolbarItem: 38
     case .slider: 39
     case .keyPress: 40
+    case .tabLabel: 41
+    case .tabBar: 42
     }
   }
 }
@@ -169,6 +179,9 @@ public enum _ViewElement {
   private var childIndex = 0
   private var makesBody = false
   private var navigationFiber: FiberNode?
+  /// Set while walking a `TabView`'s content to build its bar, so a tab yields
+  /// its label instead of its page.
+  private var labelsOnly = false
 
   public init(backend: any _ViewBackend, root: FiberNode) {
     self.backend = backend
@@ -261,12 +274,29 @@ public enum _ViewElement {
     container(.zStack, content: content)
   }
 
+  /// The pages first, then the bar built from the same declarations. Walking the
+  /// content twice keeps the bar a projection of the tabs rather than a second
+  /// model of them, and emitting it last means a page can never paint over it.
   public mutating func tabView<Content: View>(_ content: Content, selection: _TabSelection? = nil) {
-    container(.tabView(selection), content: content)
+    let state = enter(.tabView(selection))
+    if state.3 {
+      visit(content)
+      let outer = labelsOnly
+      labelsOnly = true
+      container(.tabBar, content: content)
+      labelsOnly = outer
+    }
+    leave(state)
   }
 
-  public mutating func tabItem<Content: View>(_ title: String, content: Content) {
-    container(.tabItem(title), content: content)
+  /// A tab is its page on the first walk of a `TabView`'s content and its label
+  /// on the second, the one that builds the bar.
+  public mutating func tabItem<Label: View, Content: View>(label: Label, content: Content) {
+    if labelsOnly {
+      container(.tabLabel, content: label)
+    } else {
+      container(.tabItem, content: content)
+    }
   }
 
   public mutating func spacer(_ minLength: CGFloat?) { leaf(.spacer(minLength)) }

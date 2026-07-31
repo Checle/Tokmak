@@ -45,22 +45,19 @@ public struct TabView<Content: View>: View {
   }
 }
 
-/// The label survives only as the title it stands for, so it stays out of both
-/// the type and the initializer: carrying it would specialize this view once per
-/// label shape without ever storing one.
-public struct _TabItemView<Content: View>: View {
+public struct _TabItemView<Content: View, Label: View>: View {
   public let content: Content
-  public let title: String
+  public let label: Label
 
   public var body: Content { content }
 
   public func _makeView(_ context: inout _ViewContext) {
-    context.tabItem(title, content: content)
+    context.tabItem(label: label, content: content)
   }
 }
 
 public extension View {
   func tabItem<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
-    _TabItemView(content: self, title: label()._tokmakTitle ?? "")
+    _TabItemView(content: self, label: label())
   }
 }
