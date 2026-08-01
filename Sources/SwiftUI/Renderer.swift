@@ -339,6 +339,15 @@ public enum _ViewElement {
     leave(state)
   }
 
+  mutating func toolbar<Content: View>(_ items: _ViewContent, content: Content) {
+    let state = enter(.vStack(.center, 0))
+    if state.3 {
+      navigationBar(items)
+      visit(content)
+    }
+    leave(state)
+  }
+
   public mutating func toolbarItem<Content: View>(
     _ placement: ToolbarItemPlacement,
     content: Content

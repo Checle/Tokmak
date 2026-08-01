@@ -112,7 +112,6 @@ struct _ToolbarView<Content: View, Items: View>: View {
 
   @usableFromInline
   func _makeView(_ context: inout _ViewContext) {
-    context.navigationBar(_ViewContent(items))
-    context.visit(content)
+    context.toolbar(_ViewContent(items), content: content)
   }
 }
