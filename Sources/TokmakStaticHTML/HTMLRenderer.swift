@@ -59,18 +59,52 @@ import SwiftUI
     self.renderer = renderer
   }
 
+  /// A canvas becomes the SVG of the same drawing, on the same unit square.
+  private func draw(_ paint: (inout GraphicsContext, CGSize) -> Void) {
+    var context = GraphicsContext()
+    paint(&context, CGSize(width: 24, height: 24))
+    output += "<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"currentColor\">"
+    context._resolve(
+      figure: { rect, kind, stroke, _ in
+        let paint = stroke > 0
+          ? " fill=\"none\" stroke=\"currentColor\" stroke-width=\"\(stroke)\""
+          : ""
+        let frame = "x=\"\(rect.origin.x)\" y=\"\(rect.origin.y)\""
+          + " width=\"\(rect.size.width)\" height=\"\(rect.size.height)\""
+        switch kind {
+        case .circle, .capsule:
+          self.output += "<ellipse cx=\"\(rect.origin.x + rect.size.width / 2)\""
+            + " cy=\"\(rect.origin.y + rect.size.height / 2)\""
+            + " rx=\"\(rect.size.width / 2)\" ry=\"\(rect.size.height / 2)\"\(paint)/>"
+        case let .roundedRectangle(radius):
+          self.output += "<rect \(frame) rx=\"\(radius)\"\(paint)/>"
+        case .unknown:
+          self.output += "<rect \(frame)\(paint)/>"
+        }
+      },
+      span: { x, y, width, _ in
+        self.output += "<rect x=\"\(x)\" y=\"\(y)\" width=\"\(width)\" height=\"1\"/>"
+      }
+    )
+    output += "</svg>"
+  }
+
   func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool {
     switch element {
     // Static HTML carries no key handling, so `.keyPress` joins the elements
     // that contribute no markup of their own.
     case .body, .native, .vStack, .hStack, .inlineFlow, .zStack, .tabView,
-         .tabItem, .spacer, .divider, .image, .textEditor, .list,
+         .tabItem, .spacer, .divider, .textEditor, .list,
          .navigationStack, .scrollView, .contentUnavailable,
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
          .orientation, .cover, .identity, .appearance, .trueContent, .falseContent,
          .navigationBar, .toolbarItem, .keyPress, .tabLabel, .tabBar:
       break
+    case let .image(image):
+      if let symbol = Image._symbol(image.source) { draw(symbol) }
+    case let .canvas(paint):
+      draw(paint)
     case let .text(text):
       output += "<span>\(escape(_TextProxy(text).rawText))</span>"
     case let .textField(field):

@@ -64,6 +64,109 @@ public extension Image {
   }
 }
 
+public extension Image {
+  /// How Tokmak draws a system symbol where the platform has no symbol set of
+  /// its own: as a canvas on the square the image is given, so every renderer
+  /// gets the same mark from the same drawing.
+  static func _symbol(
+    _ name: String
+  ) -> ((inout GraphicsContext, CGSize) -> Void)? {
+    switch name {
+    case "arrow.clockwise": return { context, size in
+      let unit = size.width / 100
+      context.stroke(
+        Path(ellipseIn: CGRect(x: 12 * unit, y: 18 * unit, width: 76 * unit, height: 76 * unit)),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      // The head sits on the top of the turn, pointing the way it runs.
+      var head = Path()
+      head.move(to: CGPoint(x: 40 * unit, y: 2 * unit))
+      head.addLine(to: CGPoint(x: 40 * unit, y: 34 * unit))
+      head.addLine(to: CGPoint(x: 72 * unit, y: 18 * unit))
+      head.closeSubpath()
+      context.fill(head, with: .color(.primary))
+    }
+    case "globe": return { context, size in
+      let unit = size.width / 100
+      context.stroke(
+        Path(ellipseIn: CGRect(x: 4 * unit, y: 4 * unit, width: 92 * unit, height: 92 * unit)),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      context.stroke(
+        Path(roundedRect: CGRect(x: 32 * unit, y: 4 * unit, width: 36 * unit, height: 92 * unit),
+             cornerRadius: 18 * unit),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      context.fill(
+        Path(CGRect(x: 6 * unit, y: 47 * unit, width: 88 * unit, height: 6 * unit)),
+        with: .color(.primary)
+      )
+    }
+    case "doc.text": return { context, size in
+      let unit = size.width / 100
+      context.stroke(
+        Path(roundedRect: CGRect(x: 16 * unit, y: 2 * unit, width: 68 * unit, height: 96 * unit),
+             cornerRadius: 10 * unit),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      for row in 0..<3 {
+        context.fill(
+          Path(CGRect(
+            x: 30 * unit,
+            y: CGFloat(30 + row * 20) * unit,
+            width: CGFloat(row == 2 ? 26 : 40) * unit,
+            height: 6 * unit
+          )),
+          with: .color(.primary)
+        )
+      }
+    }
+    case "keyboard": return { context, size in
+      let unit = size.width / 100
+      context.stroke(
+        Path(roundedRect: CGRect(x: 2 * unit, y: 20 * unit, width: 96 * unit, height: 60 * unit),
+             cornerRadius: 10 * unit),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      for column in 0..<3 {
+        context.fill(
+          Path(CGRect(x: CGFloat(16 + column * 28) * unit, y: 36 * unit,
+                      width: 14 * unit, height: 10 * unit)),
+          with: .color(.primary)
+        )
+      }
+      context.fill(
+        Path(CGRect(x: 28 * unit, y: 58 * unit, width: 44 * unit, height: 10 * unit)),
+        with: .color(.primary)
+      )
+    }
+    case "person.crop.circle": return { context, size in
+      let unit = size.width / 100
+      context.stroke(
+        Path(ellipseIn: CGRect(x: 4 * unit, y: 4 * unit, width: 92 * unit, height: 92 * unit)),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      context.fill(
+        Path(ellipseIn: CGRect(x: 36 * unit, y: 22 * unit, width: 28 * unit, height: 28 * unit)),
+        with: .color(.primary)
+      )
+      context.fill(
+        Path(roundedRect: CGRect(x: 26 * unit, y: 60 * unit, width: 48 * unit, height: 34 * unit),
+             cornerRadius: 17 * unit),
+        with: .color(.primary)
+      )
+    }
+    default: return nil
+    }
+  }
+}
+
 struct _ImageProxy {
   let subject: Image
 

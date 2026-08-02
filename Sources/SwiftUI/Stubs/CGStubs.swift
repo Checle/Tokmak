@@ -45,5 +45,8 @@ public struct CGRect: Equatable, Sendable {
     self.origin = origin
     self.size = size
   }
+  public init(x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+    self.init(origin: CGPoint(x: x, y: y), size: CGSize(width: width, height: height))
+  }
   public static let zero = CGRect(origin: .zero, size: .zero)
 }

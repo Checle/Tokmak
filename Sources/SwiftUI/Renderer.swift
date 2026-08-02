@@ -114,6 +114,8 @@ public enum _ViewElement {
   case navigationBar
   case toolbarItem(ToolbarItemPlacement)
   case keyPress((UInt32) -> Bool)
+  /// Immediate-mode drawing, replayed by the renderer with its own rasterizer.
+  case canvas((inout GraphicsContext, CGSize) -> Void)
 
   /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
   /// element in a tree it has already built.
@@ -162,6 +164,7 @@ public enum _ViewElement {
     case .keyPress: 40
     case .tabLabel: 41
     case .tabBar: 42
+    case .canvas: 43
     }
   }
 }
@@ -307,6 +310,12 @@ public enum _ViewElement {
   public mutating func picker(_ picker: _PickerElement) { leaf(.picker(picker)) }
 
   public mutating func slider(_ slider: _SliderElement) { leaf(.slider(slider)) }
+
+  public mutating func canvas(
+    _ renderer: @escaping (inout GraphicsContext, CGSize) -> Void
+  ) {
+    leaf(.canvas(renderer))
+  }
 
   public mutating func list<Content: View>(_ content: Content) {
     container(.list, content: content)

@@ -23,7 +23,11 @@ public extension View {
 }
 
 public extension View {
+  /// The foreground style of this view's content — the older spelling of
+  /// `foregroundStyle`, and the same element, so a renderer sees it rather than
+  /// only the environment a `Text` reads.
   func foregroundColor(_ color: Color?) -> some View {
-    transformEnvironment { $0.foregroundColor = color }
+    foregroundStyle(color ?? .primary)
+      .transformEnvironment { $0.foregroundColor = color }
   }
 }

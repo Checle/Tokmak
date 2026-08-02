@@ -26,6 +26,10 @@ public struct _FilledShape<S: Shape>: _PrimitiveView, _ShapeFrameSizedControl {
 
 }
 
+public struct Rectangle: Shape {
+  public init() {}
+}
+
 public struct Circle: Shape {
   public init() {}
 }
