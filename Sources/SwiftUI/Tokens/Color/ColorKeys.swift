@@ -23,11 +23,9 @@ public extension View {
 }
 
 public extension View {
-  /// The foreground style of this view's content — the older spelling of
-  /// `foregroundStyle`, and the same element, so a renderer sees it rather than
-  /// only the environment a `Text` reads.
+  /// Sets the colour `Text` inherits. A renderer reads `foregroundStyle` for
+  /// anything else it paints, which is the modern spelling in any case.
   func foregroundColor(_ color: Color?) -> some View {
-    foregroundStyle(color ?? .primary)
-      .transformEnvironment { $0.foregroundColor = color }
+    transformEnvironment { $0.foregroundColor = color }
   }
 }
