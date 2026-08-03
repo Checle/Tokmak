@@ -45,6 +45,12 @@ public struct ForEach<Data, ID, Content>: View
   public var body: _ForEachContent<Data, ID, Content> {
     _ForEachContent(data: data, id: id, content: content)
   }
+
+  /// A `ForEach` is transparent to layout: its elements belong to the container
+  /// it is written in, so it enters no node of its own and a list sees its rows.
+  public func _makeView(_ context: inout _ViewContext) {
+    context.visit(body)
+  }
 }
 
 public extension ForEach where Data.Element: Identifiable, ID == Data.Element.ID {
