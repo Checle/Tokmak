@@ -70,6 +70,8 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
       context.foregroundStyle(modifier.color, content: content)
     } else if let modifier = modifier as? _MultilineTextAlignmentLayout {
       context.multilineTextAlignment(modifier.alignment, content: content)
+    } else if let modifier = modifier as? _MinimumScaleFactorLayout {
+      context.minimumScaleFactor(modifier.factor, content: content)
     } else if let modifier = modifier as? _KeyPressModifier {
       context.keyPress(modifier.action, content: content)
     } else if let modifier = modifier as? _PreviewInterfaceOrientationLayout {

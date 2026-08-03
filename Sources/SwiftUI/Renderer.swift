@@ -116,6 +116,7 @@ public enum _ViewElement {
   case keyPress((UInt32) -> Bool)
   /// Immediate-mode drawing, replayed by the renderer with its own rasterizer.
   case canvas((inout GraphicsContext, CGSize) -> Void)
+  case minimumScaleFactor(CGFloat)
 
   /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
   /// element in a tree it has already built.
@@ -165,6 +166,7 @@ public enum _ViewElement {
     case .tabLabel: 41
     case .tabBar: 42
     case .canvas: 43
+    case .minimumScaleFactor: 44
     }
   }
 }
@@ -436,6 +438,13 @@ public enum _ViewElement {
     content: Content
   ) {
     container(.multilineTextAlignment(alignment), content: content)
+  }
+
+  public mutating func minimumScaleFactor<Content: View>(
+    _ factor: CGFloat,
+    content: Content
+  ) {
+    container(.minimumScaleFactor(factor), content: content)
   }
 
   public mutating func keyPress<Content: View>(

@@ -24,4 +24,31 @@ public extension View {
   func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View {
     self
   }
+
+  func minimumScaleFactor(_ factor: CGFloat) -> some View {
+    modifier(_MinimumScaleFactorLayout(factor))
+  }
+}
+
+public struct _MinimumScaleFactorLayout: ViewModifier {
+  public let factor: CGFloat
+
+  public init(_ factor: CGFloat) {
+    self.factor = factor
+  }
+
+  public func body(content: Content) -> some View {
+    _MinimumScaleFactorView(content: content, factor: factor)
+  }
+}
+
+public struct _MinimumScaleFactorView<Content: View>: View {
+  public let content: Content
+  public let factor: CGFloat
+
+  public var body: Content { content }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.minimumScaleFactor(factor, content: content)
+  }
 }
