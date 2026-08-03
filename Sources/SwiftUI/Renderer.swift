@@ -535,7 +535,16 @@ public enum _ViewElement {
 
   private mutating func leave(_ state: (FiberNode, Int, _ViewElement, Bool)) {
     backend.end(state.2, currentFiber)
-    remove(currentFiber.pruneChildren(after: childIndex - 1))
+    if state.3 {
+      currentFiber.hasAppeared = true
+      remove(currentFiber.pruneChildren(after: childIndex - 1))
+    } else if currentFiber.hasAppeared {
+      // A branch its container declined to walk keeps its children and the
+      // state they hold, the way an unselected tab keeps the page it was. It
+      // has left the screen, though, so it disappears now and appears again
+      // when the container walks it next.
+      currentFiber.invokeDisappear()
+    }
     currentFiber = state.0
     childIndex = state.1 + 1
   }
