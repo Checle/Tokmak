@@ -99,6 +99,25 @@ public extension Image {
       chevron.closeSubpath()
       context.fill(chevron, with: .color(.primary))
     }
+    case "xmark": return { context, size in
+      let unit = size.width / 100
+      // Two bars rather than one crossed figure: the even-odd rule would take
+      // the crossing out of a single path.
+      var down = Path()
+      down.move(to: CGPoint(x: 18 * unit, y: 4 * unit))
+      down.addLine(to: CGPoint(x: 96 * unit, y: 82 * unit))
+      down.addLine(to: CGPoint(x: 82 * unit, y: 96 * unit))
+      down.addLine(to: CGPoint(x: 4 * unit, y: 18 * unit))
+      down.closeSubpath()
+      context.fill(down, with: .color(.primary))
+      var up = Path()
+      up.move(to: CGPoint(x: 82 * unit, y: 4 * unit))
+      up.addLine(to: CGPoint(x: 96 * unit, y: 18 * unit))
+      up.addLine(to: CGPoint(x: 18 * unit, y: 96 * unit))
+      up.addLine(to: CGPoint(x: 4 * unit, y: 82 * unit))
+      up.closeSubpath()
+      context.fill(up, with: .color(.primary))
+    }
     case "calendar": return { context, size in
       let unit = size.width / 100
       context.stroke(
