@@ -146,19 +146,24 @@ public extension GraphicsContext {
       bottom = max(bottom, Int(point.y))
     }
     for y in top...bottom {
-      var left = Int.max
-      var right = Int.min
+      // Every edge the row crosses, in order, filled between alternate pairs:
+      // the even-odd rule, so a concave outline keeps its notch.
+      var crossings: [Int] = []
       for index in points.indices {
         let start = points[index]
         let end = points[(index + 1) % points.count]
         let y0 = Int(start.y)
         let y1 = Int(end.y)
-        guard min(y0, y1) <= y, y <= max(y0, y1), y0 != y1 else { continue }
-        let x = Int(start.x) + (Int(end.x) - Int(start.x)) * (y - y0) / (y1 - y0)
-        left = min(left, x)
-        right = max(right, x)
+        guard y0 != y1, min(y0, y1) <= y, y < max(y0, y1) else { continue }
+        crossings.append(Int(start.x) + (Int(end.x) - Int(start.x)) * (y - y0) / (y1 - y0))
       }
-      if left <= right { span(left, y, right - left + 1, color) }
+      crossings.sort()
+      var index = 0
+      while index + 1 < crossings.count {
+        let width = crossings[index + 1] - crossings[index]
+        if width > 0 { span(crossings[index], y, width, color) }
+        index += 2
+      }
     }
   }
 }

@@ -87,6 +87,38 @@ public extension Image {
       head.closeSubpath()
       context.fill(head, with: .color(.primary))
     }
+    case "chevron.backward", "chevron.left": return { context, size in
+      let unit = size.width / 100
+      var chevron = Path()
+      chevron.move(to: CGPoint(x: 72 * unit, y: 6 * unit))
+      chevron.addLine(to: CGPoint(x: 28 * unit, y: 50 * unit))
+      chevron.addLine(to: CGPoint(x: 72 * unit, y: 94 * unit))
+      chevron.addLine(to: CGPoint(x: 86 * unit, y: 80 * unit))
+      chevron.addLine(to: CGPoint(x: 56 * unit, y: 50 * unit))
+      chevron.addLine(to: CGPoint(x: 86 * unit, y: 20 * unit))
+      chevron.closeSubpath()
+      context.fill(chevron, with: .color(.primary))
+    }
+    case "calendar": return { context, size in
+      let unit = size.width / 100
+      context.stroke(
+        Path(roundedRect: CGRect(x: 4 * unit, y: 12 * unit, width: 92 * unit, height: 84 * unit),
+             cornerRadius: 12 * unit),
+        with: .color(.primary),
+        lineWidth: 2 * unit
+      )
+      context.fill(
+        Path(CGRect(x: 4 * unit, y: 26 * unit, width: 92 * unit, height: 8 * unit)),
+        with: .color(.primary)
+      )
+      for peg in 0..<2 {
+        context.fill(
+          Path(CGRect(x: CGFloat(26 + peg * 42) * unit, y: 2 * unit,
+                      width: 8 * unit, height: 18 * unit)),
+          with: .color(.primary)
+        )
+      }
+    }
     case "globe": return { context, size in
       let unit = size.width / 100
       context.stroke(
