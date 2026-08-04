@@ -121,6 +121,8 @@ public struct KeyEquivalent: Hashable, Sendable,
     self.init(value)
   }
 
+  public static let pageUp: Self = "\u{F72C}"
+  public static let pageDown: Self = "\u{F72D}"
   public static let upArrow: Self = "\u{F700}"
   public static let downArrow: Self = "\u{F701}"
   public static let leftArrow: Self = "\u{F702}"
@@ -166,6 +168,8 @@ public struct KeyPress: Sendable {
     case 18: value = 0xF701
     case 19: value = 0xF703
     case 20: value = 0xF702
+    case 21: value = 0xF72C
+    case 22: value = 0xF72D
     default: value = raw
     }
     let scalar = UnicodeScalar(value) ?? "?"
