@@ -99,6 +99,18 @@ public extension Image {
       chevron.closeSubpath()
       context.fill(chevron, with: .color(.primary))
     }
+    case "chevron.forward", "chevron.right": return { context, size in
+      let unit = size.width / 100
+      var chevron = Path()
+      chevron.move(to: CGPoint(x: 28 * unit, y: 6 * unit))
+      chevron.addLine(to: CGPoint(x: 72 * unit, y: 50 * unit))
+      chevron.addLine(to: CGPoint(x: 28 * unit, y: 94 * unit))
+      chevron.addLine(to: CGPoint(x: 14 * unit, y: 80 * unit))
+      chevron.addLine(to: CGPoint(x: 44 * unit, y: 50 * unit))
+      chevron.addLine(to: CGPoint(x: 14 * unit, y: 20 * unit))
+      chevron.closeSubpath()
+      context.fill(chevron, with: .color(.primary))
+    }
     case "xmark": return { context, size in
       let unit = size.width / 100
       // Two bars rather than one crossed figure: the even-odd rule would take
