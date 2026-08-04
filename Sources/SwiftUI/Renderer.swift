@@ -117,6 +117,9 @@ public enum _ViewElement {
   /// Immediate-mode drawing, replayed by the renderer with its own rasterizer.
   case canvas((inout GraphicsContext, CGSize) -> Void)
   case minimumScaleFactor(CGFloat)
+  /// Told whether the control it wraps holds focus, as `focused(_:equals:)`
+  /// reports it. The renderer decides; this only carries the answer back.
+  case focus((Bool) -> Void)
 
   /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
   /// element in a tree it has already built.
@@ -167,6 +170,7 @@ public enum _ViewElement {
     case .tabBar: 42
     case .canvas: 43
     case .minimumScaleFactor: 44
+    case .focus: 45
     }
   }
 }
@@ -317,6 +321,13 @@ public enum _ViewElement {
     _ renderer: @escaping (inout GraphicsContext, CGSize) -> Void
   ) {
     leaf(.canvas(renderer))
+  }
+
+  public mutating func focus<Content: View>(
+    _ report: @escaping (Bool) -> Void,
+    content: Content
+  ) {
+    container(.focus(report), content: content)
   }
 
   public mutating func list<Content: View>(_ content: Content) {

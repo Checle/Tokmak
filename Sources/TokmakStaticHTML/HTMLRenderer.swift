@@ -100,7 +100,7 @@ import SwiftUI
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
          .minimumScaleFactor,
          .orientation, .cover, .identity, .appearance, .trueContent, .falseContent,
-         .navigationBar, .toolbarItem, .keyPress, .tabLabel, .tabBar:
+         .navigationBar, .toolbarItem, .keyPress, .tabLabel, .tabBar, .focus:
       break
     case let .image(image):
       if let symbol = Image._symbol(image.source) { draw(symbol) }
