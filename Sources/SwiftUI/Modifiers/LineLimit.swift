@@ -14,7 +14,7 @@
 
 public extension View {
   func lineLimit(_ number: Int?) -> some View {
-    self
+    modifier(_LineLimitLayout(number))
   }
 
   func lineLimit(_ number: Int) -> some View {
@@ -27,6 +27,29 @@ public extension View {
 
   func minimumScaleFactor(_ factor: CGFloat) -> some View {
     modifier(_MinimumScaleFactorLayout(factor))
+  }
+}
+
+public struct _LineLimitLayout: ViewModifier {
+  public let number: Int?
+
+  public init(_ number: Int?) {
+    self.number = number
+  }
+
+  public func body(content: Content) -> some View {
+    _LineLimitView(content: content, number: number)
+  }
+}
+
+public struct _LineLimitView<Content: View>: View {
+  public let content: Content
+  public let number: Int?
+
+  public var body: Content { content }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.lineLimit(number, content: content)
   }
 }
 

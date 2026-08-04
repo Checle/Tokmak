@@ -120,6 +120,8 @@ public enum _ViewElement {
   /// Told whether the control it wraps holds focus, as `focused(_:equals:)`
   /// reports it. The renderer decides; this only carries the answer back.
   case focus((Bool) -> Void)
+  /// How many lines the text it wraps may take; `nil` is as many as it needs.
+  case lineLimit(Int?)
 
   /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
   /// element in a tree it has already built.
@@ -171,6 +173,7 @@ public enum _ViewElement {
     case .canvas: 43
     case .minimumScaleFactor: 44
     case .focus: 45
+    case .lineLimit: 46
     }
   }
 }
@@ -456,6 +459,13 @@ public enum _ViewElement {
     content: Content
   ) {
     container(.minimumScaleFactor(factor), content: content)
+  }
+
+  public mutating func lineLimit<Content: View>(
+    _ number: Int?,
+    content: Content
+  ) {
+    container(.lineLimit(number), content: content)
   }
 
   public mutating func keyPress<Content: View>(
