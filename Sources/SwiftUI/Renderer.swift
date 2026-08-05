@@ -122,6 +122,8 @@ public enum _ViewElement {
   case focus((Bool) -> Void)
   /// How many lines the text it wraps may take; `nil` is as many as it needs.
   case lineLimit(Int?)
+  /// Takes the space it is offered and tells its content how much that was.
+  case geometry
 
   /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
   /// element in a tree it has already built.
@@ -174,6 +176,7 @@ public enum _ViewElement {
     case .minimumScaleFactor: 44
     case .focus: 45
     case .lineLimit: 46
+    case .geometry: 47
     }
   }
 }
@@ -183,6 +186,14 @@ public enum _ViewElement {
   func begin(_ element: _ViewElement, _ fiber: FiberNode) -> Bool
   func end(_ element: _ViewElement, _ fiber: FiberNode)
   func remove(_ fibers: [FiberNode])
+  /// How much space the backend gave the element it has just begun. Only a
+  /// `GeometryReader` asks, and only about itself; a backend that lays nothing
+  /// out answers with nothing, which is the truth for it.
+  func offeredSize(_ fiber: FiberNode) -> CGSize
+}
+
+public extension _ViewBackend {
+  func offeredSize(_ fiber: FiberNode) -> CGSize { .zero }
 }
 
 @MainActor public struct _ViewContext {
@@ -466,6 +477,18 @@ public enum _ViewElement {
     content: Content
   ) {
     container(.lineLimit(number), content: content)
+  }
+
+  /// Enter the reader, ask the backend what it was given, and let the content be
+  /// built from that answer.
+  public mutating func geometry<Content: View>(
+    _ content: (GeometryProxy) -> Content
+  ) {
+    let state = enter(.geometry)
+    if state.3 {
+      visit(content(GeometryProxy(size: backend.offeredSize(currentFiber))))
+    }
+    leave(state)
   }
 
   public mutating func keyPress<Content: View>(
