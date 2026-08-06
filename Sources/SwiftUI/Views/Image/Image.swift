@@ -130,6 +130,70 @@ public extension Image {
       up.closeSubpath()
       context.fill(up, with: .color(.primary))
     }
+    case "playpause.fill": return { context, size in
+      let unit = size.width / 100
+      // The mark a Mac's F8 carries: the two states the one key moves between,
+      // side by side.
+      var play = Path()
+      play.move(to: CGPoint(x: 4 * unit, y: 12 * unit))
+      play.addLine(to: CGPoint(x: 46 * unit, y: 50 * unit))
+      play.addLine(to: CGPoint(x: 4 * unit, y: 88 * unit))
+      play.closeSubpath()
+      context.fill(play, with: .color(.primary))
+      for bar in 0..<2 {
+        context.fill(
+          Path(CGRect(x: CGFloat(58 + bar * 24) * unit, y: 12 * unit,
+                      width: 14 * unit, height: 76 * unit)),
+          with: .color(.primary)
+        )
+      }
+    }
+    case "play.fill": return { context, size in
+      let unit = size.width / 100
+      var play = Path()
+      play.move(to: CGPoint(x: 12 * unit, y: 8 * unit))
+      play.addLine(to: CGPoint(x: 90 * unit, y: 50 * unit))
+      play.addLine(to: CGPoint(x: 12 * unit, y: 92 * unit))
+      play.closeSubpath()
+      context.fill(play, with: .color(.primary))
+    }
+    case "pause.fill": return { context, size in
+      let unit = size.width / 100
+      for bar in 0..<2 {
+        context.fill(
+          Path(CGRect(x: CGFloat(16 + bar * 42) * unit, y: 8 * unit,
+                      width: 26 * unit, height: 84 * unit)),
+          with: .color(.primary)
+        )
+      }
+    }
+    case "backward.fill", "forward.fill": return { context, size in
+      let unit = size.width / 100
+      // Two triangles, pointing the way the name says.
+      let forward = name == "forward.fill"
+      for wedge in 0..<2 {
+        let lead = CGFloat(wedge) * 50 + (forward ? 0 : 50)
+        var triangle = Path()
+        triangle.move(to: CGPoint(x: lead * unit, y: 12 * unit))
+        triangle.addLine(to: CGPoint(x: (lead + (forward ? 46 : -46)) * unit, y: 50 * unit))
+        triangle.addLine(to: CGPoint(x: lead * unit, y: 88 * unit))
+        triangle.closeSubpath()
+        context.fill(triangle, with: .color(.primary))
+      }
+    }
+    case "eject.fill": return { context, size in
+      let unit = size.width / 100
+      var wedge = Path()
+      wedge.move(to: CGPoint(x: 50 * unit, y: 8 * unit))
+      wedge.addLine(to: CGPoint(x: 96 * unit, y: 62 * unit))
+      wedge.addLine(to: CGPoint(x: 4 * unit, y: 62 * unit))
+      wedge.closeSubpath()
+      context.fill(wedge, with: .color(.primary))
+      context.fill(
+        Path(CGRect(x: 4 * unit, y: 76 * unit, width: 92 * unit, height: 16 * unit)),
+        with: .color(.primary)
+      )
+    }
     case "calendar": return { context, size in
       let unit = size.width / 100
       context.stroke(
