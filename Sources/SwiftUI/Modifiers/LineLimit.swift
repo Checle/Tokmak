@@ -75,3 +75,35 @@ public struct _MinimumScaleFactorView<Content: View>: View {
     context.minimumScaleFactor(factor, content: content)
   }
 }
+
+public extension View {
+  /// Whether this may take focus. A control may by default; one that only moves
+  /// the reader about — a page turn, a transport mark — says `false`, and the
+  /// focus ring passes it by.
+  func focusable(_ isFocusable: Bool = true) -> some View {
+    modifier(_FocusableLayout(isFocusable))
+  }
+}
+
+public struct _FocusableLayout: ViewModifier {
+  public let isFocusable: Bool
+
+  public init(_ isFocusable: Bool) {
+    self.isFocusable = isFocusable
+  }
+
+  public func body(content: Content) -> some View {
+    _FocusableView(content: content, isFocusable: isFocusable)
+  }
+}
+
+public struct _FocusableView<Content: View>: View {
+  public let content: Content
+  public let isFocusable: Bool
+
+  public var body: Content { content }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.focusable(isFocusable, content: content)
+  }
+}

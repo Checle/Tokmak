@@ -98,7 +98,7 @@ import SwiftUI
          .navigationStack, .scrollView, .contentUnavailable,
          .filledShape, .frame, .padding, .clipShape, .background,
          .foregroundStyle, .plainButtonStyle, .multilineTextAlignment,
-         .minimumScaleFactor, .lineLimit, .geometry,
+         .minimumScaleFactor, .lineLimit, .geometry, .focusable,
          .orientation, .cover, .identity, .appearance, .trueContent, .falseContent,
          .navigationBar, .toolbarItem, .keyPress, .tabLabel, .tabBar, .focus:
       break

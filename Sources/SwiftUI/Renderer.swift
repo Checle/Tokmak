@@ -124,6 +124,9 @@ public enum _ViewElement {
   case lineLimit(Int?)
   /// Takes the space it is offered and tells its content how much that was.
   case geometry
+  /// Whether what it wraps may take focus. Controls may by default; one that
+  /// only moves the reader about says otherwise.
+  case focusable(Bool)
 
   /// The tag a fiber records in `FiberNode.kind`, so a renderer can recognise an
   /// element in a tree it has already built.
@@ -177,6 +180,7 @@ public enum _ViewElement {
     case .focus: 45
     case .lineLimit: 46
     case .geometry: 47
+    case .focusable: 48
     }
   }
 }
@@ -477,6 +481,13 @@ public extension _ViewBackend {
     content: Content
   ) {
     container(.lineLimit(number), content: content)
+  }
+
+  public mutating func focusable<Content: View>(
+    _ isFocusable: Bool,
+    content: Content
+  ) {
+    container(.focusable(isFocusable), content: content)
   }
 
   /// Enter the reader, ask the backend what it was given, and let the content be
