@@ -167,6 +167,13 @@ public extension Image {
         )
       }
     }
+    case "stop.fill": return { context, size in
+      let unit = size.width / 100
+      context.fill(
+        Path(CGRect(x: 8 * unit, y: 8 * unit, width: 84 * unit, height: 84 * unit)),
+        with: .color(.primary)
+      )
+    }
     case "backward.fill", "forward.fill": return { context, size in
       let unit = size.width / 100
       // Two triangles, pointing the way the name says.
