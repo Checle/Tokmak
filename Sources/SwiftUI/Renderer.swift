@@ -86,6 +86,9 @@ public enum _ViewElement {
   case spacer(CGFloat?)
   case divider
   case image(Image)
+  /// A picture that is somewhere else, by the URL it is at. What fetches it and
+  /// what paints it are the renderer's, not this framework's.
+  case asyncImage(String)
   case textField(TextField)
   case textEditor(TextEditor)
   case picker(_PickerElement)
@@ -145,6 +148,7 @@ public enum _ViewElement {
     case .spacer: 10
     case .divider: 11
     case .image: 12
+    case .asyncImage: 49
     case .textField: 13
     case .textEditor: 14
     case .picker: 15
@@ -329,6 +333,10 @@ public extension _ViewBackend {
   public mutating func spacer(_ minLength: CGFloat?) { leaf(.spacer(minLength)) }
   public mutating func divider() { leaf(.divider) }
   public mutating func image(_ view: Image) { leaf(.image(view)) }
+
+  public mutating func asyncImage(_ view: AsyncImage) {
+    leaf(.asyncImage(view.url?.absoluteString ?? ""))
+  }
   public mutating func textField(_ view: TextField) { leaf(.textField(view)) }
   public mutating func textEditor(_ view: TextEditor) { leaf(.textEditor(view)) }
   public mutating func picker(_ picker: _PickerElement) { leaf(.picker(picker)) }

@@ -104,6 +104,11 @@ import SwiftUI
       break
     case let .image(image):
       if let symbol = Image._symbol(image.source) { draw(symbol) }
+    case let .asyncImage(url):
+      // A browser fetches a picture better than this can: it is given the
+      // address and left to it.
+      output += "<img src=\"\(escape(url))\">"
+
     case let .canvas(paint):
       draw(paint)
     case let .text(text):
