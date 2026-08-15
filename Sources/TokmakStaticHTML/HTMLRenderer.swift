@@ -53,7 +53,18 @@ import SwiftUI
     return renderRoot?()
   }
 
+  /// Whether a pass is already running. A static render is one snapshot: a view
+  /// that dirties state while it is being visited asks the backend to redraw,
+  /// and answering that *during* the pass re-enters it, visits the same view,
+  /// dirties again — recursion with no bottom, which on a device is a stack
+  /// overflow rather than a slow page. What changed belongs to the next render.
+  private var rendering = false
+  private var lastOutput = ""
+
   private func renderPass<V: View>(_ view: V) -> String {
+    guard !rendering else { return lastOutput }
+    rendering = true
+    defer { rendering = false }
     actions.removeAll(keepingCapacity: true)
     textActions.removeAll(keepingCapacity: true)
     let backend = HTMLBackend(renderer: self)
@@ -61,6 +72,7 @@ import SwiftUI
     var context = _ViewContext(backend: backend, root: rootFiber)
     context.visit(view)
     context.finish()
+    lastOutput = backend.output
     return backend.output
   }
 
