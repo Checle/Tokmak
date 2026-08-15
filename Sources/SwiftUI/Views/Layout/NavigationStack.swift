@@ -64,6 +64,11 @@ public extension View {
   }
 }
 
+/// Apple's toolbar declarations have their own result-builder spelling. The
+/// renderer still receives views, so the shim can use its existing builder.
+public typealias ToolbarContent = View
+public typealias ToolbarContentBuilder = ViewBuilder
+
 public struct ToolbarItemPlacement: Equatable {
   private let value: UInt8
 

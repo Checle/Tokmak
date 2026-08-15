@@ -129,6 +129,8 @@ public struct KeyEquivalent: Hashable, Sendable,
   public static let rightArrow: Self = "\u{F703}"
   public static let delete: Self = "\u{8}"
   public static let deleteForward: Self = "\u{F728}"
+  public static let home: Self = "\u{F729}"
+  public static let end: Self = "\u{F72B}"
   public static let escape: Self = "\u{1B}"
   public static let `return`: Self = "\r"
   public static let space: Self = " "
@@ -161,17 +163,7 @@ public struct KeyPress: Sendable {
   public let phase: Phases
 
   fileprivate init(_ raw: UInt32) {
-    let value: UInt32
-    switch raw {
-    case 10: value = 13
-    case 17: value = 0xF700
-    case 18: value = 0xF701
-    case 19: value = 0xF703
-    case 20: value = 0xF702
-    case 21: value = 0xF72C
-    case 22: value = 0xF72D
-    default: value = raw
-    }
+    let value: UInt32 = raw == 10 ? 13 : raw
     let scalar = UnicodeScalar(value) ?? "?"
     key = KeyEquivalent(Character(String(scalar)))
     modifiers = []
