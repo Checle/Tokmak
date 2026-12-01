@@ -255,9 +255,19 @@ import SwiftUI
         alertButtons.append(element)
         alertButtonCount += 1
       }
+    case .navigationStack:
+      element = node("div", "display:flex;flex-direction:column;width:100%;height:100%;min-height:0")
     case let .navigationLink(action):
-      element = node("button")
+      element = node("button", "width:100%;text-align:left")
       button(element, action)
+    case let .navigationBack(action):
+      let bar = node("header", "display:flex;align-items:center;justify-content:flex-start;width:100%;height:44px;padding:0 8px;flex:none;border-bottom:0.5px solid rgba(0,0,0,.15)")
+      let back = JSObject.global.document.createElement("button")
+      back.style.cssText = .string("display:inline-flex;align-items:center;gap:2px;color:#007aff;font-size:17px;padding:6px 4px")
+      back.innerHTML = .string((Self.symbols["chevron.left"] ?? "‹") + "<span>Back</span>")
+      _ = bar.appendChild(back)
+      button(back, action)
+      element = bar
     case let .keyPress(action): keyPresses.append(action)
     case let .textField(field):
       element = node("input")
@@ -291,7 +301,8 @@ import SwiftUI
         element.className = .string("tokmak-page")
       }
     case .tabBar:
-      element = node("nav")
+      visit = page > 1
+      if visit { element = node("nav") }
     case .tabLabel:
       let index = label
       label += 1
@@ -309,6 +320,9 @@ import SwiftUI
       } else {
         element.textContent = .string(image.source)
       }
+    case let .asyncImage(url):
+      element = node("img", "display:block;max-width:100%;max-height:100%;object-fit:contain")
+      if !url.isEmpty { element.src = .string(url) }
     case .divider: element = node("hr", "width:100%;height:1px;flex:none;border:0;margin:0;background:currentColor;opacity:.25")
     case .spacer: element = node("div", "flex:1;min-width:0;min-height:0")
     case let .lineLimit(limit):
@@ -396,7 +410,11 @@ import SwiftUI
     "calendar": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.5' y='5' width='17' height='16' rx='2'/><path d='M7.5 3v4M16.5 3v4M3.5 9h17M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01'/></svg>",
     "phone": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'/><path d='M10 17.5h4'/></svg>",
     "number": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9'/><path d='M9 8h2v8M14 9h2v3h-2v4h2'/></svg>",
-    "chevron.right": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='m9 5 7 7-7 7'/></svg>"
+    "chevron.right": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='m9 5 7 7-7 7'/></svg>",
+    "chevron.left": "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='m15 5-7 7 7 7'/></svg>",
+    "square.and.arrow.up": "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 3v12M8 7l4-4 4 4'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>",
+    "mappin": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='8' r='3.5'/><path d='M12 11.5V21'/></svg>",
+    "arrow.up.right": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M7 17 17 7M9 7h8v8'/></svg>"
   ]
   private func px(_ value: CGFloat) -> String { "\(Int(value.rounded()))px" }
 }

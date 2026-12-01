@@ -42,6 +42,11 @@ public struct NavigationLink<Label: View, Destination: View>: View {
     self.label = label()
   }
 
+  public init(@ViewBuilder destination: () -> Destination, @ViewBuilder label: () -> Label) {
+    self.destination = destination()
+    self.label = label()
+  }
+
   public var body: Label {
     label
   }
