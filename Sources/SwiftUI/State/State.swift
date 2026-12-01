@@ -101,6 +101,24 @@ public func withStateContext<Result>(
   #endif
 }
 
+func _tokmakCaptureStateContext(_ action: @escaping () -> Void) -> () -> Void {
+  guard let context = activeStateContext else { return action }
+  return {
+    withStateContext(fiber: context.fiber, redraw: context.redraw, action)
+  }
+}
+
+func _tokmakCaptureStateContext(
+  _ action: @escaping (UInt32, UInt32) -> Bool
+) -> (UInt32, UInt32) -> Bool {
+  guard let context = activeStateContext else { return action }
+  return { key, modifiers in
+    withStateContext(fiber: context.fiber, redraw: context.redraw) {
+      action(key, modifiers)
+    }
+  }
+}
+
 @propertyWrapper
 public struct State<Value>: DynamicProperty {
   private let storage: StateStorage<Value>

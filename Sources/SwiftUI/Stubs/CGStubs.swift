@@ -18,39 +18,6 @@
 
 public typealias CGFloat = Double
 
-#if hasFeature(Embedded)
-
-/// Foundation's `URL`, for the device that has no Foundation.
-///
-/// It lives here because it is the lowest layer every other one can see: a view
-/// that names a picture somewhere, a page that fetches one, and the loader that
-/// answers — all three need to mean the same type by it.
-public struct URL: Sendable, Equatable, CustomStringConvertible {
-  public let absoluteString: String
-
-  public init?(string: String) {
-    if string.isEmpty { return nil }
-    absoluteString = string
-  }
-
-  public var description: String { absoluteString }
-
-  /// What stands before the first colon, lowercased, and nothing where there is
-  /// none — as Foundation reports it.
-  public var scheme: String? {
-    guard let colon = absoluteString.firstIndex(of: ":") else { return nil }
-    var value = ""
-    for character in absoluteString[..<colon] {
-      let scalar = character.unicodeScalars.first?.value ?? 0
-      value.append(scalar >= 65 && scalar <= 90
-        ? Character(UnicodeScalar(scalar + 32) ?? "?") : character)
-    }
-    return value.isEmpty ? nil : value
-  }
-}
-
-#endif
-
 public struct CGPoint: Equatable, Sendable {
   public var x: CGFloat
   public var y: CGFloat

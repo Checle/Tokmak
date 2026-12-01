@@ -1,24 +1,24 @@
 import SwiftUI
 import TokmakStaticHTML
 
-private let renderer = HTMLRenderer()
-private var html: [UInt8] = [0]
+@MainActor private let renderer = HTMLRenderer()
+@MainActor private var html: [UInt8] = [0]
 
-public func mount<V: View>(_ view: V) {
+@MainActor public func mount<V: View>(_ view: V) {
   update(renderer.render(view))
 }
 
 @_cdecl("tokmak_event")
-public func tokmakEvent(_ action: Int32) {
+@MainActor public func tokmakEvent(_ action: Int32) {
   if let rendered = renderer.perform(action: Int(action)) {
     update(rendered)
   }
 }
 
-private var inputBuffer: UnsafeMutablePointer<UInt8>?
+@MainActor private var inputBuffer: UnsafeMutablePointer<UInt8>?
 
 @_cdecl("tokmak_allocate_buffer")
-public func tokmakAllocateBuffer(_ length: Int32) -> UnsafeMutablePointer<UInt8> {
+@MainActor public func tokmakAllocateBuffer(_ length: Int32) -> UnsafeMutablePointer<UInt8> {
   if let inputBuffer {
     inputBuffer.deallocate()
   }
@@ -30,7 +30,7 @@ public func tokmakAllocateBuffer(_ length: Int32) -> UnsafeMutablePointer<UInt8>
 }
 
 @_cdecl("tokmak_text_event")
-public func tokmakTextEvent(_ action: Int32) {
+@MainActor public func tokmakTextEvent(_ action: Int32) {
   guard let inputBuffer else { return }
   let value = String(cString: inputBuffer)
   if let rendered = renderer.performText(action: Int(action), value: value) {
@@ -39,16 +39,16 @@ public func tokmakTextEvent(_ action: Int32) {
 }
 
 @_cdecl("tokmak_html")
-public func tokmakHTML() -> UnsafePointer<UInt8> {
+@MainActor public func tokmakHTML() -> UnsafePointer<UInt8> {
   html.withUnsafeBufferPointer { $0.baseAddress! }
 }
 
 @_cdecl("tokmak_html_length")
-public func tokmakHTMLLength() -> Int32 {
+@MainActor public func tokmakHTMLLength() -> Int32 {
   Int32(html.count - 1)
 }
 
-private func update(_ rendered: String) {
+@MainActor private func update(_ rendered: String) {
   html = Array(rendered.utf8)
   html.append(0)
 }

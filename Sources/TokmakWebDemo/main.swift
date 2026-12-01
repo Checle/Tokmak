@@ -1,5 +1,4 @@
 import SwiftUI
-import TokmakDOM
 
 struct Counter: View {
   @State private var count = 0
@@ -18,6 +17,6 @@ struct Counter: View {
 }
 
 @_cdecl("tokmak_start")
-public func start() {
+@MainActor public func start() {
   mount(Counter())
 }

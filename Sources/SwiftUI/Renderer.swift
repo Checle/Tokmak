@@ -16,6 +16,8 @@
 //  Created by Max Desiatov on 07/10/2018.
 //
 
+import Foundation
+
 /** Renderer protocol that renderers for all platforms must implement.
  */
 public protocol Renderer: AnyObject {
@@ -82,7 +84,8 @@ public enum _ViewElement {
   /// One tab's label, as the view the caller wrote. It is rendered rather than
   /// reduced to a title, so an icon beside a name survives.
   case tabLabel
-  case button(() -> Void)
+  case button(() -> Void, ButtonRole?)
+  case alert(() -> Void)
   case spacer(CGFloat?)
   case divider
   case image(Image)
@@ -116,7 +119,7 @@ public enum _ViewElement {
   case falseContent
   case navigationBar
   case toolbarItem(ToolbarItemPlacement)
-  case keyPress((UInt32) -> Bool)
+  case keyPress((UInt32, UInt32) -> Bool)
   /// Immediate-mode drawing, replayed by the renderer with its own rasterizer.
   case canvas((inout GraphicsContext, CGSize) -> Void)
   case minimumScaleFactor(CGFloat)
@@ -185,6 +188,7 @@ public enum _ViewElement {
     case .lineLimit: 46
     case .geometry: 47
     case .focusable: 48
+    case .alert: 50
     }
   }
 }
@@ -210,6 +214,7 @@ public extension _ViewBackend {
   private var childIndex = 0
   private var makesBody = false
   private var navigationFiber: FiberNode?
+  private var alertDismiss: (() -> Void)?
   /// Set while walking a `TabView`'s content to build its bar, so a tab yields
   /// its label instead of its page.
   private var labelsOnly = false
@@ -273,8 +278,14 @@ public extension _ViewBackend {
     leaf(.text(view))
   }
 
-  public mutating func button<Label: View>(_ action: @escaping () -> Void, label: Label) {
-    container(.button(action), content: label)
+  public mutating func button<Label: View>(
+    _ action: @escaping () -> Void,
+    role: ButtonRole? = nil,
+    label: Label
+  ) {
+    let action = _tokmakCaptureStateContext(action)
+    let dismiss = alertDismiss
+    container(.button({ action(); dismiss?() }, role), content: label)
   }
 
   public mutating func vStack<Content: View>(
@@ -511,10 +522,10 @@ public extension _ViewBackend {
   }
 
   public mutating func keyPress<Content: View>(
-    _ action: @escaping (UInt32) -> Bool,
+    _ action: @escaping (UInt32, UInt32) -> Bool,
     content: Content
   ) {
-    container(.keyPress(action), content: content)
+    container(.keyPress(_tokmakCaptureStateContext(action)), content: content)
   }
 
   public mutating func orientation<Content: View>(
@@ -526,6 +537,29 @@ public extension _ViewBackend {
 
   public mutating func sheet<Content: View>(_ dismiss: @escaping () -> Void, content: Content) {
     container(.sheet(dismiss), content: content)
+  }
+
+  public mutating func alert<Actions: View, Message: View>(
+    _ dismiss: @escaping () -> Void,
+    title: Text,
+    actions: Actions,
+    message: Message
+  ) {
+    let previous = alertDismiss
+    let dismiss = _tokmakCaptureStateContext(dismiss)
+    alertDismiss = dismiss
+    container(.alert(dismiss), content: VStack(spacing: 0) {
+      VStack(spacing: 7) {
+        title.font(.system(size: 17, weight: .semibold))
+        message.font(.system(size: 13)).foregroundColor(.secondary)
+      }
+      .padding(.horizontal, 16)
+      .padding(.top, 20)
+      .padding(.bottom, 21)
+      HStack(spacing: 0) { actions }
+        .frame(maxWidth: .infinity)
+    })
+    alertDismiss = previous
   }
 
   public mutating func cover<Content: View>(_ content: Content) {

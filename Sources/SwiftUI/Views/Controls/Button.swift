@@ -15,24 +15,32 @@
 
 public struct Button<Label: View>: View {
   public let action: () -> Void
+  public let role: ButtonRole?
   public let label: Label
 
-  public init(action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+  public init(
+    role: ButtonRole? = nil,
+    action: @escaping () -> Void,
+    @ViewBuilder label: () -> Label
+  ) {
     self.action = action
+    self.role = role
     self.label = label()
   }
 
   public var body: Label { label }
 
   public func _makeView(_ context: inout _ViewContext) {
-    context.button(action, label: label)
+    context.button(action, role: role, label: label)
   }
-
-
 }
 
 public extension Button where Label == Text {
-  init<S>(_ title: S, action: @escaping () -> Void) where S: StringProtocol {
-    self.init(action: action) { Text(title) }
+  init<S>(
+    _ title: S,
+    role: ButtonRole? = nil,
+    action: @escaping () -> Void
+  ) where S: StringProtocol {
+    self.init(role: role, action: action) { Text(title) }
   }
 }

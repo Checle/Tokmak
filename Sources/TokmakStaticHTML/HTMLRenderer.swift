@@ -216,7 +216,7 @@ import SwiftUI
       output += "<input type=\"text\" placeholder=\"\(escapeAttribute(field.title))\""
         + " value=\"\(escapeAttribute(field.text.wrappedValue))\""
         + " name=\"tokmak-text-\(id)\" data-tokmak-text-action=\"\(id)\">"
-    case let .button(action):
+    case let .button(action, _):
       press(action)
     case let .navigationLink(action):
       press(action)
@@ -235,13 +235,15 @@ import SwiftUI
       output += "</select>"
     case let .slider(slider):
       let id = renderer.registerText { value in
-        if let value = Double(value) { slider.setValue(value / 1000) }
+        if let tick = Int(value) { slider.setValue(Double(tick) / 1000) }
       }
       let value = Int((max(0, min(1, slider.value())) * 1000).rounded())
       output += "<input type=\"range\" min=\"0\" max=\"1000\" value=\"\(value)\" data-tokmak-text-action=\"\(id)\">"
     case let .sheet(dismiss):
       let id = renderer.register(action: dismiss)
       output += "<div class=\"tokmak-sheet-overlay\"><div class=\"tokmak-sheet\" role=\"dialog\" aria-modal=\"true\"><button class=\"tokmak-sheet-dismiss\" aria-label=\"Dismiss\" data-tokmak-action=\"\(id)\">Dismiss</button><div class=\"tokmak-sheet-content\">"
+    case .alert:
+      open("div", "tokmak-alert-overlay", style: "", fiber)
     }
     // One entry per element, so `end` always pops what its own `begin` pushed.
     if opened.count == depth { opened.append(nil) }
@@ -255,6 +257,8 @@ import SwiftUI
       output += renderer.isInteractive ? "</button>" : "</span>"
     case .sheet:
       output += "</div></div></div>"
+    case .alert:
+      output += "</div>"
     default:
       if let tag { output += "</\(tag)>" }
     }

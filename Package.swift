@@ -5,8 +5,8 @@ import PackageDescription
 let package = Package(
   name: "Tokmak",
   platforms: [
-    .macOS(.v11),
-    .iOS(.v13),
+    .macOS(.v14),
+    .iOS(.v16),
   ],
   products: [
     .library(
@@ -22,13 +22,11 @@ let package = Package(
       targets: ["TokmakDOM"]
     ),
   ],
-  dependencies: [
-  ],
+  dependencies: [.package(path: "../../JS"), .package(path: "../../FS")],
   targets: [
     .target(
       name: "SwiftUI",
-      dependencies: [
-      ]
+      dependencies: [.product(name: "Foundation", package: "FS", condition: .when(platforms: [.wasi]))]
     ),
     .target(
       name: "TokmakStaticHTML",
@@ -36,11 +34,11 @@ let package = Package(
     ),
     .target(
       name: "TokmakDOM",
-      dependencies: ["SwiftUI", "TokmakStaticHTML"]
+      dependencies: ["SwiftUI", .product(name: "JavaScript", package: "JS")]
     ),
     .executableTarget(
       name: "TokmakWebDemo",
-      dependencies: ["SwiftUI", "TokmakDOM", "TokmakWebRuntime"]
+      dependencies: ["SwiftUI", "TokmakStaticHTML", "TokmakWebRuntime"]
     ),
     .target(
       name: "TokmakWebRuntime",
@@ -53,7 +51,7 @@ let package = Package(
     ),
     .testTarget(
       name: "TokmakStaticHTMLTests",
-      dependencies: ["SwiftUI", "TokmakStaticHTML"]
+      dependencies: ["SwiftUI", .product(name: "JavaScript", package: "JS")]
     ),
   ]
 )

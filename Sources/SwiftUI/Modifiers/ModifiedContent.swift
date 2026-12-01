@@ -140,6 +140,14 @@ public struct KeyEquivalent: Hashable, Sendable,
 public struct EventModifiers: OptionSet, Sendable {
   public let rawValue: Int
   public init(rawValue: Int) { self.rawValue = rawValue }
+  public static let capsLock = Self(rawValue: 1 << 16)
+  public static let shift = Self(rawValue: 1 << 17)
+  public static let control = Self(rawValue: 1 << 18)
+  public static let option = Self(rawValue: 1 << 19)
+  public static let command = Self(rawValue: 1 << 20)
+  public static let numericPad = Self(rawValue: 1 << 21)
+  public static let help = Self(rawValue: 1 << 22)
+  public static let function = Self(rawValue: 1 << 23)
 }
 
 public struct KeyPress: Sendable {
@@ -162,26 +170,26 @@ public struct KeyPress: Sendable {
   public let characters: String
   public let phase: Phases
 
-  fileprivate init(_ raw: UInt32) {
+  fileprivate init(_ raw: UInt32, modifiers: EventModifiers = []) {
     let value: UInt32 = raw == 10 ? 13 : raw
     let scalar = UnicodeScalar(value) ?? "?"
     key = KeyEquivalent(Character(String(scalar)))
-    modifiers = []
+    self.modifiers = modifiers
     characters = raw >= 0x20 && raw < 0x7F ? String(scalar) : ""
     phase = .down
   }
 }
 
 private final class _KeyPressAction: @unchecked Sendable {
-  let call: (UInt32) -> Bool
-  init(_ call: @escaping (UInt32) -> Bool) { self.call = call }
+  let call: (UInt32, UInt32) -> Bool
+  init(_ call: @escaping (UInt32, UInt32) -> Bool) { self.call = call }
 }
 
 public struct _KeyPressModifier: ViewModifier {
   nonisolated private let storage: _KeyPressAction
-  var action: (UInt32) -> Bool { storage.call }
+  var action: (UInt32, UInt32) -> Bool { storage.call }
 
-  nonisolated init(action: @escaping (UInt32) -> Bool) {
+  nonisolated init(action: @escaping (UInt32, UInt32) -> Bool) {
     storage = _KeyPressAction(action)
   }
 
@@ -192,7 +200,7 @@ public struct _KeyPressModifier: ViewModifier {
 
 public struct _KeyPressView<Content: View>: View {
   let content: Content
-  let action: (UInt32) -> Bool
+  let action: (UInt32, UInt32) -> Bool
 
   public var body: Content { content }
 
@@ -208,7 +216,7 @@ public extension View {
   ) -> some View {
     modifier(_KeyPressModifier {
       guard phases.contains(.down) else { return false }
-      return action(KeyPress($0)) == .handled
+      return action(KeyPress($0, modifiers: EventModifiers(rawValue: Int($1)))) == .handled
     })
   }
 }
