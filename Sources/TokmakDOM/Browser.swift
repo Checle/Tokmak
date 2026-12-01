@@ -7,15 +7,26 @@ import SwiftUI
   let fiber = FiberNode()
   backend.redraw = {
     guard backend.parents.isEmpty else { return }
+    let focusedField = backend.focusedField
+    let selectionStart = backend.selectionStart
+    let selectionEnd = backend.selectionEnd
     backend.actions.removeAll(keepingCapacity: true)
     backend.sheetDismissals.removeAll(keepingCapacity: true)
     backend.fields.removeAll(keepingCapacity: true)
+    backend.fieldElements.removeAll(keepingCapacity: true)
     backend.keyPresses.removeAll(keepingCapacity: true)
     backend.parents.append(JSObject.global.document.createDocumentFragment())
     var context = _ViewContext(backend: backend, root: fiber)
     context.visit(view)
     context.finish()
     _ = root.replaceChildren(backend.parents.removeLast())
+    if let focusedField, backend.fieldElements.indices.contains(focusedField) {
+      let field = backend.fieldElements[focusedField]
+      _ = field.focus()
+      if let selectionStart, let selectionEnd {
+        _ = field.setSelectionRange(selectionStart, selectionEnd)
+      }
+    }
   }
   backend.redraw()
 }
@@ -27,6 +38,7 @@ import SwiftUI
   var actions: [() -> Void] = []
   var sheetDismissals: [() -> Void] = []
   var fields: [TextField] = []
+  var fieldElements: [JSValue] = []
   var keyPresses: [(UInt32, UInt32) -> Bool] = []
   private var alertDepth = 0
   private var alertButtonCount = 0
@@ -100,6 +112,22 @@ import SwiftUI
       return .undefined
     }
     root.onkeydown = .object(keydown!)
+  }
+
+  fileprivate var focusedField: Int? {
+    let active = JSObject.global.document.activeElement
+    guard active.tagName.string == "INPUT" else { return nil }
+    return active.dataset.field.string.flatMap(Int.init)
+  }
+
+  fileprivate var selectionStart: Int? {
+    let active = JSObject.global.document.activeElement
+    return active.selectionStart.number.map(Int.init)
+  }
+
+  fileprivate var selectionEnd: Int? {
+    let active = JSObject.global.document.activeElement
+    return active.selectionEnd.number.map(Int.init)
   }
 
   private func button(_ element: JSValue, _ action: @escaping () -> Void) {
@@ -233,11 +261,22 @@ import SwiftUI
     case let .keyPress(action): keyPresses.append(action)
     case let .textField(field):
       element = node("input")
+      element.type = .string("text")
       element.placeholder = .string(field.title)
       _ = element.setAttribute("aria-label", field.title)
       element.value = .string(field.text.wrappedValue)
       element.dataset.field = .string(String(fields.count))
       fields.append(field)
+      fieldElements.append(element)
+    case let .secureField(field):
+      element = node("input")
+      element.type = .string("password")
+      element.placeholder = .string(field.title)
+      _ = element.setAttribute("aria-label", field.title)
+      element.value = .string(field.text.wrappedValue)
+      element.dataset.field = .string(String(fields.count))
+      fields.append(field)
+      fieldElements.append(element)
     case let .tabView(binding):
       element = node("div", "display:flex;flex-direction:column;width:100%;height:100%")
       element.className = .string("tokmak-tabs")

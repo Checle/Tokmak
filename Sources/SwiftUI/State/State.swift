@@ -148,7 +148,8 @@ public struct State<Value>: DynamicProperty {
   }
 
   public var projectedValue: Binding<Value> {
-    Binding(
+    linkFromActiveContext()
+    return Binding(
       get: { self.wrappedValue },
       set: { self.wrappedValue = $0 }
     )

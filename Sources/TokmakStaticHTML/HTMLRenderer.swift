@@ -216,6 +216,11 @@ import SwiftUI
       output += "<input type=\"text\" placeholder=\"\(escapeAttribute(field.title))\""
         + " value=\"\(escapeAttribute(field.text.wrappedValue))\""
         + " name=\"tokmak-text-\(id)\" data-tokmak-text-action=\"\(id)\">"
+    case let .secureField(field):
+      let id = renderer.registerText { field.text.wrappedValue = $0 }
+      output += "<input type=\"password\" placeholder=\"\(escapeAttribute(field.title))\""
+        + " value=\"\(escapeAttribute(field.text.wrappedValue))\""
+        + " name=\"tokmak-text-\(id)\" data-tokmak-text-action=\"\(id)\">"
     case let .button(action, _):
       press(action)
     case let .navigationLink(action):

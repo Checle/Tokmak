@@ -93,6 +93,7 @@ public enum _ViewElement {
   /// what paints it are the renderer's, not this framework's.
   case asyncImage(String)
   case textField(TextField)
+  case secureField(TextField)
   case textEditor(TextEditor)
   case picker(_PickerElement)
   case slider(_SliderElement)
@@ -153,6 +154,7 @@ public enum _ViewElement {
     case .image: 12
     case .asyncImage: 49
     case .textField: 13
+    case .secureField: 51
     case .textEditor: 14
     case .picker: 15
     case .list: 16
@@ -349,6 +351,7 @@ public extension _ViewBackend {
     leaf(.asyncImage(view.url?.absoluteString ?? ""))
   }
   public mutating func textField(_ view: TextField) { leaf(.textField(view)) }
+  public mutating func secureField(_ view: TextField) { leaf(.secureField(view)) }
   public mutating func textEditor(_ view: TextEditor) { leaf(.textEditor(view)) }
   public mutating func picker(_ picker: _PickerElement) { leaf(.picker(picker)) }
 
@@ -536,7 +539,7 @@ public extension _ViewBackend {
   }
 
   public mutating func sheet<Content: View>(_ dismiss: @escaping () -> Void, content: Content) {
-    container(.sheet(dismiss), content: content)
+    container(.sheet(_tokmakCaptureStateContext(dismiss)), content: content)
   }
 
   public mutating func alert<Actions: View, Message: View>(

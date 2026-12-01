@@ -40,3 +40,19 @@ public extension TextField {
     TextField(title, text: text, submit: action)
   }
 }
+
+public struct SecureField: _PrimitiveView {
+  private let field: TextField
+
+  public init<S: StringProtocol>(_ title: S, text: Binding<String>) {
+    field = TextField(String(title), text: text)
+  }
+
+  public var body: Never {
+    neverBody("SecureField")
+  }
+
+  public func _makeView(_ context: inout _ViewContext) {
+    context.secureField(field)
+  }
+}
