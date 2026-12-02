@@ -72,6 +72,10 @@ private struct StateContext {
 
 nonisolated(unsafe) private var activeStateContext: StateContext?
 
+internal func _tokmakActiveRedraw() -> (() -> Void)? {
+  activeStateContext?.redraw
+}
+
 /// Makes property-wrapper storage available while a view's body is evaluated.
 public func withStateContext<Result>(
   fiber: FiberNode?,

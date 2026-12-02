@@ -48,11 +48,21 @@ public struct SecureField: _PrimitiveView {
     field = TextField(String(title), text: text)
   }
 
+  private init(field: TextField) {
+    self.field = field
+  }
+
   public var body: Never {
     neverBody("SecureField")
   }
 
   public func _makeView(_ context: inout _ViewContext) {
     context.secureField(field)
+  }
+}
+
+public extension SecureField {
+  func onSubmit(_ action: @escaping () -> Void) -> SecureField {
+    SecureField(field: field.onSubmit(action))
   }
 }

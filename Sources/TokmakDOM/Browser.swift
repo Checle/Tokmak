@@ -16,9 +16,11 @@ import SwiftUI
     backend.fieldElements.removeAll(keepingCapacity: true)
     backend.keyPresses.removeAll(keepingCapacity: true)
     backend.parents.append(JSObject.global.document.createDocumentFragment())
+    backend.parentKinds.append(.root)
     var context = _ViewContext(backend: backend, root: fiber)
     context.visit(view)
     context.finish()
+    _ = backend.parentKinds.removeLast()
     _ = root.replaceChildren(backend.parents.removeLast())
     if let focusedField, backend.fieldElements.indices.contains(focusedField) {
       let field = backend.fieldElements[focusedField]
@@ -32,9 +34,12 @@ import SwiftUI
 }
 
 @MainActor private final class Browser: _ViewBackend {
+  enum ParentKind { case root, hStack, vStack, wrapper, passThrough, other }
+
   private let root: JSValue
   var redraw: () -> Void = {}
   var parents: [JSValue] = []
+  var parentKinds: [ParentKind] = []
   var actions: [() -> Void] = []
   var sheetDismissals: [() -> Void] = []
   var fields: [TextField] = []
@@ -137,16 +142,20 @@ import SwiftUI
 
   func begin(_ item: _ViewElement, _ fiber: FiberNode) -> Bool {
     let parent = parents.last!
+    var createdNode = false
     func node(_ tag: String, _ style: String = "") -> JSValue {
+      createdNode = true
       let child = JSObject.global.document.createElement(tag)
       if !style.isEmpty { child.style.cssText = .string(style) }
       _ = parent.appendChild(child)
       return child
     }
     var element = parent
+    var kind: ParentKind = .passThrough
     var visit = true
     switch item {
     case let .text(text):
+      kind = .other
       element = node("span", "white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;flex-shrink:0")
       let proxy = _TextProxy(text)
       element.textContent = .string(proxy.rawText)
@@ -168,17 +177,24 @@ import SwiftUI
         case let .tracking(value), let .kerning(value):
           element.style.letterSpacing = .string(px(value))
         case .italic: element.style.fontStyle = .string("italic")
+        case let .underline(active, _):
+          if active { element.style.textDecoration = .string("underline") }
+        case let .strikethrough(active, _):
+          if active { element.style.textDecoration = .string("line-through") }
         default: break
         }
       }
     case let .hStack(alignment, gap):
+      kind = .hStack
       let align = alignment == .top ? "flex-start" : alignment == .bottom ? "flex-end" : "center"
       element = node("div", "display:flex;align-items:" + align + ";gap:" + px(gap ?? 0))
       if alertDepth > 0 { element.style.flexWrap = .string("wrap") }
     case let .vStack(alignment, gap):
+      kind = .vStack
       let align = alignment == .leading ? "flex-start" : alignment == .trailing ? "flex-end" : "center"
       element = node("div", "display:flex;align-items:" + align + ";flex-direction:column;gap:" + px(gap ?? 0))
     case let .frame(width, height, fillWidth, fillHeight, alignment, _):
+      kind = .other
       let horizontal = alignment.horizontal == .leading ? "start" : alignment.horizontal == .trailing ? "end" : "center"
       let vertical = alignment.vertical == .top ? "start" : alignment.vertical == .bottom ? "end" : "center"
       element = node("div", "display:grid;justify-items:" + horizontal + ";align-items:" + vertical)
@@ -210,26 +226,30 @@ import SwiftUI
         }
       }
     case let .padding(edges, insets):
-      element = node("div")
+      kind = .wrapper
+      element = node("div", "display:flex;flex-direction:column")
       let inset = insets ?? EdgeInsets(_all: 10)
       element.style.padding = .string("\(edges.contains(.top) ? px(inset.top) : "0") \(edges.contains(.trailing) ? px(inset.trailing) : "0") \(edges.contains(.bottom) ? px(inset.bottom) : "0") \(edges.contains(.leading) ? px(inset.leading) : "0")")
     case let .background(color), let .foregroundStyle(color):
-      element = node("div")
+      kind = .wrapper
+      element = node("div", "display:flex;flex-direction:column")
       if case .background = item { element.style.background = .string(cssColor(color)) }
       else { element.style.color = .string(cssColor(color)) }
     case let .multilineTextAlignment(alignment):
+      kind = .wrapper
       let value = alignment == .leading ? "left" : alignment == .trailing ? "right" : "center"
-      element = node("div", "text-align:" + value)
+      element = node("div", "display:flex;flex-direction:column;text-align:" + value)
     case let .clipShape(shape):
+      kind = .wrapper
       let radius: String
       switch shape {
       case .circle, .capsule: radius = "9999px"
       case let .roundedRectangle(value): radius = px(value)
       default: radius = "0"
       }
-      element = node("div", "border-radius:" + radius + ";overflow:hidden")
+      element = node("div", "display:flex;flex-direction:column;border-radius:" + radius + ";overflow:hidden")
     case let .filledShape(shape, tint):
-      element = node("div", "background:" + cssColor(tint))
+      element = node("div", "width:100%;height:100%;background:" + cssColor(tint))
       switch shape {
       case .circle, .capsule: element.style.borderRadius = .string("9999px")
       case let .roundedRectangle(value): element.style.borderRadius = .string(px(value))
@@ -314,17 +334,51 @@ import SwiftUI
       element = node("span")
       if let symbol = Self.symbols[image.source] {
         element.style.display = .string("inline-flex")
-        element.style.width = .string("24px")
-        element.style.height = .string("24px")
+        element.style.alignItems = .string("center")
+        element.style.justifyContent = .string("center")
+        element.style.minWidth = .string("0")
+        element.style.minHeight = .string("0")
+        element.style.width = .string("100%")
+        element.style.height = .string("100%")
+        element.style.maxWidth = .string("24px")
+        element.style.maxHeight = .string("24px")
         element.innerHTML = .string(symbol)
       } else {
         element.textContent = .string(image.source)
       }
     case let .asyncImage(url):
-      element = node("img", "display:block;max-width:100%;max-height:100%;object-fit:contain")
+      kind = .other
+      element = node("img", "display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain")
       if !url.isEmpty { element.src = .string(url) }
-    case .divider: element = node("hr", "width:100%;height:1px;flex:none;border:0;margin:0;background:currentColor;opacity:.25")
-    case .spacer: element = node("div", "flex:1;min-width:0;min-height:0")
+    case .divider:
+      kind = .other
+      element = node("hr", "width:100%;height:1px;flex:none;border:0;margin:0;background:currentColor;opacity:.25")
+    case .spacer:
+      kind = .other
+      element = node("div", "flex:1;min-width:0;min-height:0")
+      var idx = parentKinds.count - 1
+      while idx > 0 && parentKinds[idx] == .passThrough { idx -= 1 }
+      if idx > 0 {
+        let stackKind = parentKinds[idx]
+        if stackKind == .hStack || stackKind == .vStack {
+          var k = idx
+          while k > 0 {
+            let pk = parentKinds[k]
+            if k != idx && pk != .wrapper && pk != .passThrough { break }
+            if pk != .passThrough {
+              if stackKind == .hStack {
+                parents[k].style.alignSelf = .string("stretch")
+                parents[k].style.width = .string("100%")
+              } else {
+                parents[k].style.flex = .string("1 1 0")
+                parents[k].style.minHeight = .string("0")
+                parents[k].style.height = .string("100%")
+              }
+            }
+            k -= 1
+          }
+        }
+      }
     case let .lineLimit(limit):
       if let limit, limit > 0 {
         element = node("div", "min-width:0;max-width:100%;overflow:hidden")
@@ -370,7 +424,9 @@ import SwiftUI
       element = panel
     default: break
     }
+    if kind == .passThrough && createdNode { kind = .other }
     parents.append(element)
+    parentKinds.append(kind)
     return visit
   }
 
@@ -381,6 +437,7 @@ import SwiftUI
       alertDepth -= 1
     }
     parents.removeLast()
+    parentKinds.removeLast()
   }
   func remove(_ fibers: [FiberNode]) {}
   private static func keyCode(_ key: String) -> UInt32? {
@@ -414,7 +471,9 @@ import SwiftUI
     "chevron.left": "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='m15 5-7 7 7 7'/></svg>",
     "square.and.arrow.up": "<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 3v12M8 7l4-4 4 4'/><path d='M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/></svg>",
     "mappin": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='12' cy='8' r='3.5'/><path d='M12 11.5V21'/></svg>",
-    "arrow.up.right": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M7 17 17 7M9 7h8v8'/></svg>"
+    "arrow.up.right": "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M7 17 17 7M9 7h8v8'/></svg>",
+    "backward.fill": "<svg viewBox='0 0 24 16' width='100%' height='100%' fill='currentColor' aria-hidden='true'><path d='M12 1.5L1.5 8 12 14.5V1.5ZM22.5 1.5L12 8l10.5 6.5V1.5Z'/></svg>",
+    "forward.fill": "<svg viewBox='0 0 24 16' width='100%' height='100%' fill='currentColor' aria-hidden='true'><path d='M1.5 1.5L12 8 1.5 14.5V1.5ZM12 1.5L22.5 8 12 14.5V1.5Z'/></svg>"
   ]
   private func px(_ value: CGFloat) -> String { "\(Int(value.rounded()))px" }
 }
