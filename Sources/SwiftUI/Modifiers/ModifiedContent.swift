@@ -46,7 +46,9 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
 
   public func _makeView(_ context: inout _ViewContext) {
     #if hasFeature(Embedded)
-    if let modifier = modifier as? _AppearanceActionModifier {
+    if let modifier = modifier as? _EnvironmentValuesWritingModifier {
+      context.transformEnvironment(modifier.transform, content: content)
+    } else if let modifier = modifier as? _AppearanceActionModifier {
       context.appearance(
         appear: modifier.appear,
         disappear: modifier.disappear,
@@ -88,7 +90,9 @@ extension ModifiedContent: View, GroupView, ParentView where Content: View, Modi
       context.visit(content)
     }
     #else
-    if let modifier = modifier as? _AppearanceActionModifier {
+    if let modifier = modifier as? _EnvironmentValuesWritingModifier {
+      context.transformEnvironment(modifier.transform, content: content)
+    } else if let modifier = modifier as? _AppearanceActionModifier {
       context.appearance(
         appear: modifier.appear,
         disappear: modifier.disappear,

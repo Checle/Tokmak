@@ -6,14 +6,21 @@ import SwiftUI
   let backend = Browser(root)
   let fiber = FiberNode()
   backend.redraw = {
-    guard backend.parents.isEmpty else { return }
+    guard !backend.isRendering else {
+      backend.pendingRedraw = true
+      return
+    }
+    backend.isRendering = true
     let focusedField = backend.focusedField
     let selectionStart = backend.selectionStart
     let selectionEnd = backend.selectionEnd
+    let focusedTarget = backend.focusAfterRedraw ?? backend.focusedTarget
     backend.actions.removeAll(keepingCapacity: true)
     backend.sheetDismissals.removeAll(keepingCapacity: true)
     backend.fields.removeAll(keepingCapacity: true)
     backend.fieldElements.removeAll(keepingCapacity: true)
+    backend.focusTargets.removeAll(keepingCapacity: true)
+    backend.geometryNodes.removeAll(keepingCapacity: true)
     backend.keyPresses.removeAll(keepingCapacity: true)
     backend.parents.append(JSObject.global.document.createDocumentFragment())
     backend.parentKinds.append(.root)
@@ -22,12 +29,23 @@ import SwiftUI
     context.finish()
     _ = backend.parentKinds.removeLast()
     _ = root.replaceChildren(backend.parents.removeLast())
+    backend.focusAfterRedraw = nil
     if let focusedField, backend.fieldElements.indices.contains(focusedField) {
       let field = backend.fieldElements[focusedField]
       _ = field.focus()
       if let selectionStart, let selectionEnd {
         _ = field.setSelectionRange(selectionStart, selectionEnd)
       }
+    } else if let focusedTarget, backend.focusTargets.indices.contains(focusedTarget),
+              backend.focusTargets[focusedTarget].isFocusable {
+      _ = backend.focusTargets[focusedTarget].element.focus()
+    } else if let first = backend.focusTargets.first(where: { $0.isFocusable }) {
+      _ = first.element.focus()
+    }
+    backend.isRendering = false
+    if backend.measureGeometry() || backend.pendingRedraw {
+      backend.pendingRedraw = false
+      backend.redraw()
     }
   }
   backend.redraw()
@@ -35,6 +53,10 @@ import SwiftUI
 
 @MainActor private final class Browser: _ViewBackend {
   enum ParentKind { case root, hStack, vStack, wrapper, passThrough, other }
+  fileprivate struct FocusTarget {
+    let element: JSValue
+    let isFocusable: Bool
+  }
 
   private let root: JSValue
   var redraw: () -> Void = {}
@@ -44,7 +66,16 @@ import SwiftUI
   var sheetDismissals: [() -> Void] = []
   var fields: [TextField] = []
   var fieldElements: [JSValue] = []
+  fileprivate var focusTargets: [FocusTarget] = []
+  fileprivate var geometryNodes: [(FiberNode, JSValue)] = []
   var keyPresses: [(UInt32, UInt32) -> Bool] = []
+  private var geometrySizes: [ObjectIdentifier: CGSize] = [:]
+  private var focusability: [Bool] = [true]
+  private var singleLineDepth = 0
+  fileprivate var isRendering = false
+  fileprivate var pendingRedraw = false
+  fileprivate var focusAfterRedraw: Int?
+  private var resize: JSClosure?
   private var alertDepth = 0
   private var alertButtonCount = 0
   private var alertButtons: [JSValue] = []
@@ -68,15 +99,16 @@ import SwiftUI
       let target = args[0].target.closest("button")
       if let button = target.object, let index = button.dataset.action.string.flatMap(Int.init),
          actions.indices.contains(index) {
+        focusAfterRedraw = button.dataset.focus.string.flatMap(Int.init)
         actions[index]()
         redraw()
-        _ = root.focus()
       } else if target.closest("[data-sheet-panel]").object == nil,
                 let index = target.closest("[data-sheet]").dataset.sheet.string.flatMap(Int.init),
                 sheetDismissals.indices.contains(index) {
         sheetDismissals[index]()
         redraw()
-      } else if args[0].target.tagName.string != "INPUT" {
+      } else if args[0].target.closest("[tabindex]").object == nil,
+                args[0].target.tagName.string != "INPUT" {
         _ = root.focus()
       }
       return .undefined
@@ -104,7 +136,6 @@ import SwiftUI
       let tag = event.target.tagName.string
       guard tag != "INPUT", tag != "BUTTON",
         let key = Self.keyCode(event.key.string ?? "") else { return .undefined }
-      _ = root.focus()
       var modifiers: UInt32 = 0
       if event.shiftKey.boolean == true { modifiers |= UInt32(EventModifiers.shift.rawValue) }
       if event.controlKey.boolean == true { modifiers |= UInt32(EventModifiers.control.rawValue) }
@@ -117,12 +148,21 @@ import SwiftUI
       return .undefined
     }
     root.onkeydown = .object(keydown!)
+    resize = JSClosure { [self] _ in
+      redraw()
+      return .undefined
+    }
+    _ = JSWindow.global.jsObject.addEventListener?("resize", resize!)
   }
 
   fileprivate var focusedField: Int? {
     let active = JSObject.global.document.activeElement
     guard active.tagName.string == "INPUT" else { return nil }
     return active.dataset.field.string.flatMap(Int.init)
+  }
+
+  fileprivate var focusedTarget: Int? {
+    JSObject.global.document.activeElement.dataset.focus.string.flatMap(Int.init)
   }
 
   fileprivate var selectionStart: Int? {
@@ -138,6 +178,72 @@ import SwiftUI
   private func button(_ element: JSValue, _ action: @escaping () -> Void) {
     element.dataset.action = .string(String(actions.count))
     actions.append(action)
+    focusTarget(element, isFocusable: focusability.last ?? true)
+  }
+
+  private func focusTarget(_ element: JSValue, isFocusable: Bool) {
+    element.dataset.focus = .string(String(focusTargets.count))
+    element.tabIndex = .number(isFocusable ? 0 : -1)
+    focusTargets.append(FocusTarget(element: element, isFocusable: isFocusable))
+  }
+
+  private func expandWidth() {
+    var k = parentKinds.count - 1
+    while k > 0 {
+      let pk = parentKinds[k]
+      if pk == .passThrough { k -= 1; continue }
+      guard pk == .vStack || pk == .hStack || pk == .wrapper else { break }
+      var p = k - 1
+      while p > 0 && parentKinds[p] == .passThrough { p -= 1 }
+      if parentKinds[p] == .hStack {
+        parents[k].style.flex = .string("1 1 0")
+        parents[k].style.minWidth = .string("0")
+      } else if parentKinds[p] == .vStack || parentKinds[p] == .wrapper {
+        parents[k].style.alignSelf = .string("stretch")
+        parents[k].style.width = .string("100%")
+      } else {
+        parents[k].style.justifySelf = .string("stretch")
+        parents[k].style.width = .string("100%")
+      }
+      k -= 1
+    }
+  }
+
+  private func expandHeight() {
+    var k = parentKinds.count - 1
+    while k > 0 {
+      let pk = parentKinds[k]
+      if pk == .passThrough { k -= 1; continue }
+      guard pk == .vStack || pk == .hStack || pk == .wrapper else { break }
+      var p = k - 1
+      while p > 0 && parentKinds[p] == .passThrough { p -= 1 }
+      if parentKinds[p] == .vStack {
+        parents[k].style.flex = .string("1 1 0")
+        parents[k].style.minHeight = .string("0")
+      } else {
+        parents[k].style.alignSelf = .string("stretch")
+        parents[k].style.height = .string("100%")
+      }
+      k -= 1
+    }
+  }
+
+  func offeredSize(_ fiber: FiberNode) -> CGSize {
+    geometrySizes[ObjectIdentifier(fiber)] ?? .zero
+  }
+
+  func measureGeometry() -> Bool {
+    var changed = false
+    for (fiber, element) in geometryNodes {
+      let rect = element.getBoundingClientRect()
+      let size = CGSize(width: rect.width.number ?? 0, height: rect.height.number ?? 0)
+      let key = ObjectIdentifier(fiber)
+      if geometrySizes[key] != size {
+        geometrySizes[key] = size
+        changed = true
+      }
+    }
+    return changed
   }
 
   func begin(_ item: _ViewElement, _ fiber: FiberNode) -> Bool {
@@ -153,10 +259,14 @@ import SwiftUI
     var element = parent
     var kind: ParentKind = .passThrough
     var visit = true
+    let childFocusable: Bool
+    if case let .focusable(isFocusable) = item { childFocusable = isFocusable }
+    else { childFocusable = focusability.last ?? true }
     switch item {
     case let .text(text):
       kind = .other
-      element = node("span", "white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;flex-shrink:0")
+      let wrap = singleLineDepth > 0 ? "white-space:pre;flex-shrink:0" : "white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;flex-shrink:0"
+      element = node("span", wrap)
       let proxy = _TextProxy(text)
       element.textContent = .string(proxy.rawText)
       for modifier in proxy.modifiers {
@@ -200,6 +310,7 @@ import SwiftUI
       element = node("div", "display:grid;justify-items:" + horizontal + ";align-items:" + vertical)
       if let width {
         element.style.width = .string(px(width))
+        element.style.flexShrink = .string("0")
         if parent.style.display.string == "grid", parent.style.justifyItems.string == "stretch" {
           let alignment = parent.style.textAlign.string
           element.style.justifySelf = .string(alignment == "left" ? "start" : alignment == "right" ? "end" : "center")
@@ -207,6 +318,7 @@ import SwiftUI
       }
       if let height { element.style.height = .string(px(height)) }
       if fillWidth {
+        element.style.gridTemplateColumns = .string("minmax(0,1fr)")
         element.style.justifyItems = .string("stretch")
         element.style.textAlign = .string(horizontal == "start" ? "left" : horizontal == "end" ? "right" : "center")
         if parent.style.display.string == "flex", parent.style.flexDirection.string != "column" {
@@ -215,15 +327,17 @@ import SwiftUI
         } else {
           element.style.width = .string("100%")
         }
+        expandWidth()
       }
       if fillHeight {
-        element.style.alignItems = .string("stretch")
+        element.style.gridTemplateRows = .string("minmax(0,1fr)")
         if parent.style.display.string == "flex", parent.style.flexDirection.string == "column" {
           element.style.flex = .string("1 1 0")
           element.style.minHeight = .string("0")
         } else {
           element.style.height = .string("100%")
         }
+        expandHeight()
       }
     case let .padding(edges, insets):
       kind = .wrapper
@@ -288,7 +402,11 @@ import SwiftUI
       _ = bar.appendChild(back)
       button(back, action)
       element = bar
-    case let .keyPress(action): keyPresses.append(action)
+    case let .keyPress(action):
+      kind = .other
+      element = node("div", "width:100%;height:100%;min-width:0;min-height:0")
+      focusTarget(element, isFocusable: childFocusable)
+      keyPresses.append(action)
     case let .textField(field):
       element = node("input")
       element.type = .string("text")
@@ -296,6 +414,7 @@ import SwiftUI
       _ = element.setAttribute("aria-label", field.title)
       element.value = .string(field.text.wrappedValue)
       element.dataset.field = .string(String(fields.count))
+      focusTarget(element, isFocusable: childFocusable)
       fields.append(field)
       fieldElements.append(element)
     case let .secureField(field):
@@ -305,6 +424,7 @@ import SwiftUI
       _ = element.setAttribute("aria-label", field.title)
       element.value = .string(field.text.wrappedValue)
       element.dataset.field = .string(String(fields.count))
+      focusTarget(element, isFocusable: childFocusable)
       fields.append(field)
       fieldElements.append(element)
     case let .tabView(binding):
@@ -353,6 +473,15 @@ import SwiftUI
     case .divider:
       kind = .other
       element = node("hr", "width:100%;height:1px;flex:none;border:0;margin:0;background:currentColor;opacity:.25")
+      expandWidth()
+    case .geometry:
+      kind = .other
+      element = node("div", "display:block;width:100%;height:100%;min-width:0;min-height:0")
+      expandWidth()
+      expandHeight()
+      geometryNodes.append((fiber, element))
+    case .focusable:
+      break
     case .spacer:
       kind = .other
       element = node("div", "flex:1;min-width:0;min-height:0")
@@ -383,7 +512,8 @@ import SwiftUI
       if let limit, limit > 0 {
         element = node("div", "min-width:0;max-width:100%;overflow:hidden")
         if limit == 1 {
-          element.style.whiteSpace = .string("nowrap")
+          singleLineDepth += 1
+          element.style.whiteSpace = .string("pre")
           element.style.textOverflow = .string("ellipsis")
         } else {
           element.style.display = .string("-webkit-box")
@@ -427,10 +557,14 @@ import SwiftUI
     if kind == .passThrough && createdNode { kind = .other }
     parents.append(element)
     parentKinds.append(kind)
+    focusability.append(childFocusable)
     return visit
   }
 
   func end(_ element: _ViewElement, _ fiber: FiberNode) {
+    if case let .lineLimit(limit) = element, limit == 1 {
+      singleLineDepth = max(0, singleLineDepth - 1)
+    }
     if case .alert = element {
       if let last = alertButtons.last { last.style.fontWeight = .string("600") }
       alertButtons.removeAll(keepingCapacity: true)
@@ -438,6 +572,7 @@ import SwiftUI
     }
     parents.removeLast()
     parentKinds.removeLast()
+    focusability.removeLast()
   }
   func remove(_ fibers: [FiberNode]) {}
   private static func keyCode(_ key: String) -> UInt32? {

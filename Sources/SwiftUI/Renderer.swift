@@ -217,6 +217,7 @@ public extension _ViewBackend {
   private var makesBody = false
   private var navigationFiber: FiberNode?
   private var alertDismiss: (() -> Void)?
+  private var environment = EnvironmentValues()
   /// Set while walking a `TabView`'s content to build its bar, so a tab yields
   /// its label instead of its page.
   private var labelsOnly = false
@@ -277,7 +278,9 @@ public extension _ViewBackend {
   }
 
   public mutating func text(_ view: Text) {
-    leaf(.text(view))
+    var text = view
+    text.environment = environment
+    leaf(.text(text))
   }
 
   public mutating func button<Label: View>(
@@ -477,7 +480,20 @@ public extension _ViewBackend {
   }
 
   public mutating func foregroundStyle<Content: View>(_ color: Color, content: Content) {
+    let previous = environment
+    environment.foregroundColor = color
     container(.foregroundStyle(color), content: content)
+    environment = previous
+  }
+
+  public mutating func transformEnvironment<Content: View>(
+    _ transform: (inout EnvironmentValues) -> Void,
+    content: Content
+  ) {
+    let previous = environment
+    transform(&environment)
+    visit(content)
+    environment = previous
   }
 
   public mutating func buttonStyle<Content: View, S: ButtonStyle>(_ style: S, content: Content) {
